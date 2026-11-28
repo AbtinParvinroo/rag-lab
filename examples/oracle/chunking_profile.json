@@ -1,0 +1,15 @@
+{
+  "contract": "DocumentBatch",
+  "data_kind": "text",
+  "item_count": 500,
+  "avg_text_chars": 4200,
+  "estimated_tokens": 650000,
+  "structured": false,
+  "multimodal": false,
+  "sensitive": false,
+  "requires_local": true,
+  "latency_budget_ms": null,
+  "cost_budget_per_1k": null,
+  "required_capabilities": [],
+  "available_dependencies": []
+}

@@ -1,0 +1,79 @@
+{
+  "schema_version": "1",
+  "stage_type": "graph",
+  "methods": {
+    "extract-triples": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "graph": "JsonObject"
+      },
+      "config": {
+        "max_documents": "int",
+        "max_document_chars": "int",
+        "max_triples": "int"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "knowledge_graph_construction",
+          "model_assisted_extraction",
+          "source_provenance",
+          "bounded_output"
+        ],
+        "complexity_class": "model_dependent_linear_in_documents",
+        "cost_model": "generation_per_document",
+        "data_kinds": [
+          "text",
+          "knowledge_graph"
+        ],
+        "quality_metrics": [
+          "triple_precision",
+          "triple_recall",
+          "provenance_coverage",
+          "latency"
+        ]
+      }
+    },
+    "query-paths": {
+      "inputs": {
+        "graph": "JsonObject",
+        "query": "Text"
+      },
+      "outputs": {
+        "paths": "JsonObject"
+      },
+      "config": {
+        "max_depth": "int",
+        "max_branching": "int",
+        "max_paths": "int",
+        "direction": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "knowledge_graph_traversal",
+          "bounded_bfs",
+          "provenance_paths",
+          "deterministic"
+        ],
+        "complexity_class": "bounded_graph_traversal",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "knowledge_graph",
+          "text"
+        ],
+        "quality_metrics": [
+          "path_relevance",
+          "provenance_coverage",
+          "latency"
+        ]
+      }
+    }
+  }
+}

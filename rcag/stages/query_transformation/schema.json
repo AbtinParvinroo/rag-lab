@@ -1,0 +1,129 @@
+{
+  "schema_version": "1",
+  "stage_type": "query_transformation",
+  "methods": {
+    "decompose-query": {
+      "inputs": {
+        "query": "Text"
+      },
+      "outputs": {
+        "queries": "JsonObject"
+      },
+      "config": {
+        "max_queries": "int",
+        "max_query_chars": "int"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "llm_query_decomposition",
+          "bounded",
+          "model_dependent"
+        ],
+        "complexity_class": "external_service",
+        "cost_model": "provider_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "query_coverage",
+          "retrieval_quality",
+          "latency",
+          "cost"
+        ]
+      }
+    },
+    "explicit-synonym-expansion": {
+      "inputs": {
+        "query": "QueryInput"
+      },
+      "outputs": {
+        "query": "QueryInput"
+      },
+      "config": {
+        "rules": "str",
+        "max_expansions_per_term": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_query_expansion",
+          "deterministic",
+          "local"
+        ],
+        "complexity_class": "O(r·q)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "query_preservation",
+          "retrieval_quality",
+          "latency"
+        ]
+      }
+    },
+    "keyword-extraction": {
+      "inputs": {
+        "query": "QueryInput"
+      },
+      "outputs": {
+        "query": "QueryInput"
+      },
+      "config": {
+        "max_terms": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "lexical_query_simplification",
+          "deterministic",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "latency"
+        ]
+      }
+    },
+    "normalize-query": {
+      "inputs": {
+        "query": "QueryInput"
+      },
+      "outputs": {
+        "query": "QueryInput"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "query_normalization",
+          "deterministic",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "query_preservation",
+          "latency"
+        ]
+      }
+    }
+  }
+}

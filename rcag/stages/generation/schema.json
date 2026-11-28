@@ -1,0 +1,134 @@
+{
+  "schema_version": "1",
+  "stage_type": "generation",
+  "methods": {
+    "json-object": {
+      "inputs": {
+        "prompt": "Text"
+      },
+      "outputs": {
+        "value": "JsonObject"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "structured_output",
+          "json_validation",
+          "provider_dependent"
+        ],
+        "complexity_class": "provider_dependent",
+        "cost_model": "provider_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "schema_validity",
+          "task_quality",
+          "latency",
+          "cost"
+        ]
+      }
+    },
+    "openai-compatible": {
+      "inputs": {
+        "input": "GenerationInput"
+      },
+      "outputs": {
+        "result": "GenerationOutput"
+      },
+      "config": {
+        "base_url": "str",
+        "model": "str",
+        "timeout": "number",
+        "max_tokens": "int",
+        "temperature": "number"
+      },
+      "required": [
+        "base_url",
+        "model"
+      ],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "llm_generation",
+          "remote_endpoint",
+          "usage_when_reported"
+        ],
+        "complexity_class": "external_service",
+        "cost_model": "provider_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "task_quality",
+          "groundedness",
+          "latency",
+          "cost"
+        ]
+      }
+    },
+    "prompted": {
+      "inputs": {
+        "prompt": "Text"
+      },
+      "outputs": {
+        "answer": "Text"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "prompt_generation",
+          "provider_dependent"
+        ],
+        "complexity_class": "external_service",
+        "cost_model": "provider_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "task_quality",
+          "groundedness",
+          "latency",
+          "cost"
+        ]
+      }
+    },
+    "rag": {
+      "inputs": {
+        "query": "Text",
+        "context": "Context"
+      },
+      "outputs": {
+        "answer": "Text"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "context_conditioned",
+          "context_conditioned_generation"
+        ],
+        "complexity_class": "external_service",
+        "cost_model": "provider_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "task_quality",
+          "groundedness",
+          "latency",
+          "cost"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": "1",
+  "stage_type": "metadata_enrichment",
+  "methods": {
+    "document-stats": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "document_statistics",
+          "content_fingerprint",
+          "deterministic"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "metadata_completeness",
+          "latency"
+        ]
+      }
+    },
+    "source-metadata": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "metadata_enrichment",
+          "deterministic",
+          "provenance"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "metadata_completeness",
+          "latency"
+        ]
+      }
+    }
+  }
+}

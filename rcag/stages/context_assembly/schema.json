@@ -1,0 +1,99 @@
+{
+  "schema_version": "1",
+  "stage_type": "context_assembly",
+  "methods": {
+    "default": {
+      "inputs": {
+        "items": "RetrievalBatch"
+      },
+      "outputs": {
+        "input": "GenerationInput"
+      },
+      "config": {
+        "max_chars": "int",
+        "separator": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "deduplication",
+          "source_attribution",
+          "bounded_context"
+        ],
+        "complexity_class": "O(n log n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "source_coverage",
+          "context_utilization",
+          "latency"
+        ]
+      }
+    },
+    "rag": {
+      "inputs": {
+        "evidence": "Evidence"
+      },
+      "outputs": {
+        "context": "Context"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "evidence_context",
+          "provenance"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "source_coverage",
+          "latency"
+        ]
+      }
+    },
+    "source-diverse": {
+      "inputs": {
+        "evidence": "Evidence"
+      },
+      "outputs": {
+        "context": "Context"
+      },
+      "config": {
+        "top_k": "int",
+        "max_chars": "int",
+        "separator": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "source_diversity",
+          "deduplication",
+          "provenance",
+          "bounded_context"
+        ],
+        "complexity_class": "O(n log n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "source_coverage",
+          "context_utilization",
+          "latency"
+        ]
+      }
+    }
+  }
+}

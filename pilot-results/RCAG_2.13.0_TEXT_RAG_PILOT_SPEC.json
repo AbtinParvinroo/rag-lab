@@ -1,0 +1,228 @@
+{
+  "schema_version": "2",
+  "pipeline": {
+    "id": "text_rag_pilot",
+    "config": {
+      "max_workers": 1,
+      "fail_fast": true,
+      "transport_modes_tested": [
+        "in_process",
+        "json",
+        "artifact",
+        "auto"
+      ],
+      "inline_threshold_bytes": 128,
+      "max_payload_bytes": 2000000
+    }
+  },
+  "runtime_inputs": {
+    "corpus_path": "temporary local directory containing facts.txt",
+    "question": "What did Ada Lovelace create?"
+  },
+  "mock_corpus_fact": "Ada Lovelace created notes about the Analytical Engine.",
+  "stages": [
+    {
+      "id": "corpus",
+      "type": "input",
+      "method": "external",
+      "config": {
+        "key": "corpus_path"
+      },
+      "role": "supply corpus directory"
+    },
+    {
+      "id": "ingest",
+      "type": "ingestion",
+      "method": "local-files",
+      "config": {
+        "max_file_bytes": 100000
+      }
+    },
+    {
+      "id": "parse",
+      "type": "parsing",
+      "method": "default",
+      "config": {}
+    },
+    {
+      "id": "clean",
+      "type": "cleaning",
+      "method": "text-cleaner",
+      "config": {
+        "unicode_form": "NFKC",
+        "remove_boilerplate": false
+      }
+    },
+    {
+      "id": "chunk",
+      "type": "chunking",
+      "method": "recursive",
+      "config": {
+        "chunk_size": 300,
+        "overlap": 0
+      }
+    },
+    {
+      "id": "embed",
+      "type": "embedding",
+      "method": "feature-hashing",
+      "config": {
+        "dimensions": 128
+      }
+    },
+    {
+      "id": "index",
+      "type": "indexing",
+      "method": "vector-batch",
+      "config": {
+        "path": "<temporary-workdir>/index.sqlite3",
+        "embedding_method": "feature-hashing",
+        "dimensions": 128,
+        "top_k": 3
+      }
+    },
+    {
+      "id": "question",
+      "type": "input",
+      "method": "query",
+      "config": {
+        "key": "question",
+        "top_k": 3
+      }
+    },
+    {
+      "id": "normalize_query",
+      "type": "query_transformation",
+      "method": "normalize-query",
+      "config": {}
+    },
+    {
+      "id": "query_text",
+      "type": "adapter",
+      "method": "query-text",
+      "config": {}
+    },
+    {
+      "id": "retrieve",
+      "type": "retrieval",
+      "method": "index-handle",
+      "config": {}
+    },
+    {
+      "id": "context",
+      "type": "context_assembly",
+      "method": "rag",
+      "config": {}
+    },
+    {
+      "id": "generate",
+      "type": "generation",
+      "method": "rag",
+      "config": {}
+    }
+  ],
+  "connections": [
+    {
+      "from": "corpus.value",
+      "to": "ingest.path"
+    },
+    {
+      "from": "ingest.documents",
+      "to": "parse.documents"
+    },
+    {
+      "from": "parse.documents",
+      "to": "clean.documents"
+    },
+    {
+      "from": "clean.documents",
+      "to": "chunk.documents"
+    },
+    {
+      "from": "chunk.chunks",
+      "to": "embed.chunks"
+    },
+    {
+      "from": "chunk.chunks",
+      "to": "index.chunks"
+    },
+    {
+      "from": "embed.vectors",
+      "to": "index.vectors"
+    },
+    {
+      "from": "question.query",
+      "to": "normalize_query.query"
+    },
+    {
+      "from": "normalize_query.query",
+      "to": "query_text.query"
+    },
+    {
+      "from": "query_text.value",
+      "to": "retrieve.query"
+    },
+    {
+      "from": "index.handle",
+      "to": "retrieve.handle"
+    },
+    {
+      "from": "retrieve.evidence",
+      "to": "context.evidence"
+    },
+    {
+      "from": "query_text.value",
+      "to": "generate.query"
+    },
+    {
+      "from": "context.context",
+      "to": "generate.context"
+    }
+  ],
+  "outputs": [
+    {
+      "from": "retrieve.evidence",
+      "name": "evidence"
+    },
+    {
+      "from": "context.context",
+      "name": "context"
+    },
+    {
+      "from": "generate.answer",
+      "name": "answer"
+    }
+  ],
+  "acceptance_assertions": [
+    "execution status succeeded",
+    "diagnostics errors empty",
+    "evidence non-empty",
+    "evidence contains Analytical Engine",
+    "context non-empty",
+    "answer starts with ANSWER:",
+    "answer contains Analytical Engine",
+    "SQLite index file created"
+  ],
+  "mocked_components": [
+    "final generator",
+    "context-assembler collaborator"
+  ],
+  "real_components": [
+    "local file ingestion",
+    "default parsing processor",
+    "text-cleaner processor",
+    "recursive chunking processor",
+    "feature-hashing embedding",
+    "SQLite vector indexing",
+    "index-handle retrieval",
+    "DAG/classic orchestrators",
+    "transport modes"
+  ],
+  "external_network_used": false,
+  "limitations": [
+    "does not validate live LLM quality",
+    "does not establish best retrieval method",
+    "does not test every possible method-to-method edge",
+    "optional real integrations remain separate"
+  ]
+}

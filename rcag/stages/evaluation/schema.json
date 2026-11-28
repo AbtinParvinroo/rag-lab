@@ -1,0 +1,70 @@
+{
+  "schema_version": "1",
+  "stage_type": "evaluation",
+  "methods": {
+    "rag-proxies": {
+      "inputs": {
+        "query": "Text",
+        "answer": "Text",
+        "context": "Text"
+      },
+      "outputs": {
+        "metrics": "JsonObject"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "deterministic_evaluation",
+          "lexical_proxies",
+          "no_external_dependency"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "metrics"
+        ],
+        "quality_metrics": [
+          "context_relevance_proxy",
+          "answer_relevance_proxy",
+          "answer_context_overlap_proxy"
+        ]
+      }
+    },
+    "retrieval-metrics": {
+      "inputs": {
+        "result": "JsonObject"
+      },
+      "outputs": {
+        "metrics": "JsonObject"
+      },
+      "config": {
+        "k": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "precision_at_k",
+          "recall_at_k",
+          "mrr",
+          "ndcg",
+          "deterministic"
+        ],
+        "complexity_class": "O(k log k)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "metric_correctness",
+          "latency"
+        ]
+      }
+    }
+  }
+}

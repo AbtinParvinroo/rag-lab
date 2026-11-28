@@ -1,0 +1,42 @@
+{
+  "schema_version": "1",
+  "stage_type": "ingestion",
+  "methods": {
+    "local-files": {
+      "inputs": {
+        "path": "Text"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {
+        "max_file_bytes": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "bounded_read",
+          "provenance",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "pdf",
+          "html",
+          "csv",
+          "json",
+          "docx"
+        ],
+        "quality_metrics": [
+          "document_coverage",
+          "parse_success",
+          "latency"
+        ]
+      }
+    }
+  }
+}

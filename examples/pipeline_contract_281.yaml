@@ -1,0 +1,49 @@
+schema_version: "2"
+pipeline:
+  id: indexed_documents_281
+  config:
+    max_workers: 1
+    fail_fast: true
+stages:
+  - id: path
+    type: input
+    method: external
+    config:
+      key: path
+  - id: ingest
+    type: ingestion
+    method: local-files
+    config:
+      max_file_bytes: 1000000
+  - id: parse
+    type: parsing
+    method: default
+  - id: clean
+    type: cleaning
+    method: text-cleaner
+  - id: chunk
+    type: chunking
+    method: hierarchical
+    config:
+      parent_chunk_size: 200
+      child_chunk_size: 60
+      overlap: 8
+  - id: embed
+    type: embedding
+    method: tfidf
+connections:
+  - from: path.value
+    to: ingest.path
+  - from: ingest.documents
+    to: parse.documents
+  - from: parse.documents
+    to: clean.documents
+  - from: clean.documents
+    to: chunk.documents
+  - from: chunk.chunks
+    to: embed.chunks
+outputs:
+  - from: chunk.chunks
+    name: chunks
+  - from: embed.vectors
+    name: vectors

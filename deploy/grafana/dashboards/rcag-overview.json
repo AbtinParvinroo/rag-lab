@@ -1,0 +1,23 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {"type":"timeseries","title":"API requests by status","gridPos":{"h":8,"w":12,"x":0,"y":0},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum by (status) (rate(rcag_api_requests_total[5m]))","legendFormat":"{{status}}","refId":"A"}],"fieldConfig":{"defaults":{"unit":"reqps"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+    {"type":"timeseries","title":"Stage events by status","gridPos":{"h":8,"w":12,"x":12,"y":0},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum by (status) (rate(rcag_stage_events_total[5m]))","legendFormat":"{{status}}","refId":"A"}],"fieldConfig":{"defaults":{"unit":"ops"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+    {"type":"timeseries","title":"Execution duration p95","gridPos":{"h":8,"w":24,"x":0,"y":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"histogram_quantile(0.95, sum by (le) (rate(rcag_execution_duration_seconds_bucket[5m])))","legendFormat":"p95","refId":"A"}],"fieldConfig":{"defaults":{"unit":"s"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"single"}}}
+  ],
+  "refresh":"15s",
+  "schemaVersion":39,
+  "tags":["rcag","operations"],
+  "templating":{"list":[]},
+  "time":{"from":"now-1h","to":"now"},
+  "timepicker":{},
+  "timezone":"browser",
+  "title":"RCAG Operations Overview",
+  "uid":"rcag-ops-overview",
+  "version":1
+}

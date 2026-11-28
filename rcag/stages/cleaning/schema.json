@@ -1,0 +1,69 @@
+{
+  "schema_version": "1",
+  "stage_type": "cleaning",
+  "methods": {
+    "regex-pii-redaction": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {
+        "mask_emails": "bool",
+        "mask_phones": "bool",
+        "replacement": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "pii_masking_heuristic",
+          "deterministic"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "redaction_count",
+          "content_preservation",
+          "latency"
+        ]
+      }
+    },
+    "text-cleaner": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {
+        "unicode_form": "str",
+        "remove_boilerplate": "bool"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "unicode_normalization",
+          "deterministic",
+          "provenance"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "content_preservation",
+          "latency"
+        ]
+      }
+    }
+  }
+}

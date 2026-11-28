@@ -1,0 +1,67 @@
+{
+  "schema_version": "1",
+  "stage_type": "parsing",
+  "methods": {
+    "default": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "format_dispatch",
+          "provenance",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "html",
+          "csv",
+          "json"
+        ],
+        "quality_metrics": [
+          "parse_success",
+          "structure_preservation",
+          "latency"
+        ]
+      }
+    },
+    "markdown-text": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "markdown_text_extraction",
+          "deterministic",
+          "provenance"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "text_preservation",
+          "structure_loss",
+          "latency"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "1",
+  "stage_type": "contextual_enrichment",
+  "methods": {
+    "llm-contextual-prefix": {
+      "inputs": {
+        "documents": "DocumentBatch",
+        "chunks": "ChunkBatch"
+      },
+      "outputs": {
+        "chunks": "ChunkBatch"
+      },
+      "config": {
+        "max_chunks": "int",
+        "max_document_chars": "int",
+        "max_prefix_chars": "int"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "contextual_retrieval_enrichment",
+          "llm_generated_prefix",
+          "source_text_preserved",
+          "bounded"
+        ],
+        "complexity_class": "O(C·LLM)",
+        "cost_model": "provider_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "prefix_validity",
+          "latency",
+          "cost"
+        ]
+      }
+    }
+  }
+}

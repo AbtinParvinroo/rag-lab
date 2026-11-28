@@ -1,0 +1,173 @@
+{
+  "schema_version": "1",
+  "stage_type": "embedding",
+  "methods": {
+    "contextualized-text": {
+      "inputs": {
+        "chunks": "ChunkBatch"
+      },
+      "outputs": {
+        "vectors": "VectorBatch"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "embedding_from_contextual_text",
+          "requires_injected_embedder",
+          "source_text_preserved"
+        ],
+        "complexity_class": "model_dependent",
+        "cost_model": "model_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "latency",
+          "memory"
+        ]
+      }
+    },
+    "feature-hashing": {
+      "inputs": {
+        "chunks": "ChunkBatch"
+      },
+      "outputs": {
+        "vectors": "VectorBatch"
+      },
+      "config": {
+        "dimensions": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "feature_hashing",
+          "deterministic",
+          "local",
+          "fixed_dimension"
+        ],
+        "complexity_class": "O(total_tokens + N·D)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "latency",
+          "memory"
+        ]
+      }
+    },
+    "openai-compatible": {
+      "inputs": {
+        "chunks": "ChunkBatch"
+      },
+      "outputs": {
+        "vectors": "VectorBatch"
+      },
+      "config": {
+        "base_url": "str",
+        "model": "str",
+        "api_key_env": "str",
+        "timeout": "number",
+        "batch_size": "int"
+      },
+      "required": [
+        "base_url",
+        "model"
+      ],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "dense_embedding",
+          "remote_endpoint",
+          "batch",
+          "usage_when_reported"
+        ],
+        "complexity_class": "external_service",
+        "cost_model": "provider_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "latency",
+          "cost"
+        ]
+      }
+    },
+    "sentence-transformers": {
+      "inputs": {
+        "chunks": "ChunkBatch"
+      },
+      "outputs": {
+        "vectors": "VectorBatch"
+      },
+      "config": {
+        "model_name": "str",
+        "device": "str"
+      },
+      "required": [
+        "model_name"
+      ],
+      "concurrent": false,
+      "optional_dependency": "sentence_transformers",
+      "metadata": {
+        "capabilities": [
+          "dense_embedding",
+          "neural",
+          "batch",
+          "local"
+        ],
+        "complexity_class": "model_dependent",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "embedding_task_quality",
+          "latency",
+          "memory"
+        ]
+      }
+    },
+    "tfidf": {
+      "inputs": {
+        "chunks": "ChunkBatch"
+      },
+      "outputs": {
+        "vectors": "VectorBatch"
+      },
+      "config": {
+        "max_features": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "sparse_embedding",
+          "deterministic",
+          "local",
+          "batch"
+        ],
+        "complexity_class": "O(n·v)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "latency",
+          "memory"
+        ]
+      }
+    }
+  }
+}

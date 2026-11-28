@@ -1,0 +1,2417 @@
+{
+  "adapter/generation-text": {
+    "inputs": {
+      "result": "GenerationOutput"
+    },
+    "outputs": {
+      "text": "Text"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_contract_conversion",
+        "generation_output_adapter"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "adapter/query-text": {
+    "inputs": {
+      "query": "QueryInput"
+    },
+    "outputs": {
+      "value": "Text"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_contract_conversion",
+        "query_adapter"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "adapter/retrieval-batch": {
+    "inputs": {
+      "query": "QueryInput",
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "items": "RetrievalBatch"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_contract_conversion",
+        "retrieval_batch_builder",
+        "provenance"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "agent/bounded-tools": {
+    "inputs": {
+      "task": "Text"
+    },
+    "outputs": {
+      "result": "AgentResult"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "bounded_execution",
+        "tool_permissions",
+        "execution_trace"
+      ],
+      "complexity_class": "bounded_by_step_limit",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "task_success",
+        "latency"
+      ]
+    }
+  },
+  "chunking/hierarchical": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "chunks": "ChunkBatch"
+    },
+    "config": {
+      "parent_chunk_size": "int",
+      "child_chunk_size": "int",
+      "overlap": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "hierarchical",
+        "parent_child",
+        "provenance",
+        "deterministic"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "boundary_integrity",
+        "parent_child_integrity",
+        "latency"
+      ]
+    }
+  },
+  "chunking/markdown-sections": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "chunks": "ChunkBatch"
+    },
+    "config": {
+      "chunk_size": "int",
+      "overlap": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "heading_aware",
+        "provenance",
+        "deterministic"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "section_integrity",
+        "coverage",
+        "latency"
+      ]
+    }
+  },
+  "chunking/recursive": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "chunks": "ChunkBatch"
+    },
+    "config": {
+      "chunk_size": "int",
+      "overlap": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "recursive_split",
+        "overlap",
+        "provenance",
+        "deterministic"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "boundary_integrity",
+        "coverage",
+        "latency"
+      ]
+    }
+  },
+  "chunking/semantic-boundary": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "chunks": "ChunkBatch"
+    },
+    "config": {
+      "max_chunk_chars": "int",
+      "min_similarity": "number",
+      "overlap_sentences": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "embedding_driven_boundaries",
+        "provenance",
+        "requires_injected_embedder"
+      ],
+      "complexity_class": "O(S·D + S·E)",
+      "cost_model": "model_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "boundary_quality",
+        "coverage",
+        "latency"
+      ]
+    }
+  },
+  "chunking/sentence-aware": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "chunks": "ChunkBatch"
+    },
+    "config": {
+      "chunk_size": "int",
+      "overlap_sentences": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "sentence_boundary_aware",
+        "provenance",
+        "deterministic"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "coverage",
+        "boundary_integrity",
+        "latency"
+      ]
+    }
+  },
+  "cleaning/regex-pii-redaction": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {
+      "mask_emails": "bool",
+      "mask_phones": "bool",
+      "replacement": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "pii_masking_heuristic",
+        "deterministic"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "redaction_count",
+        "content_preservation",
+        "latency"
+      ]
+    }
+  },
+  "cleaning/text-cleaner": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {
+      "unicode_form": "str",
+      "remove_boilerplate": "bool"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "unicode_normalization",
+        "deterministic",
+        "provenance"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "content_preservation",
+        "latency"
+      ]
+    }
+  },
+  "context_assembly/default": {
+    "inputs": {
+      "items": "RetrievalBatch"
+    },
+    "outputs": {
+      "input": "GenerationInput"
+    },
+    "config": {
+      "max_chars": "int",
+      "separator": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "deduplication",
+        "source_attribution",
+        "bounded_context"
+      ],
+      "complexity_class": "O(n log n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "source_coverage",
+        "context_utilization",
+        "latency"
+      ]
+    }
+  },
+  "context_assembly/rag": {
+    "inputs": {
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "context": "Context"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "evidence_context",
+        "provenance"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "source_coverage",
+        "latency"
+      ]
+    }
+  },
+  "context_assembly/source-diverse": {
+    "inputs": {
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "context": "Context"
+    },
+    "config": {
+      "top_k": "int",
+      "max_chars": "int",
+      "separator": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "source_diversity",
+        "deduplication",
+        "provenance",
+        "bounded_context"
+      ],
+      "complexity_class": "O(n log n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "source_coverage",
+        "context_utilization",
+        "latency"
+      ]
+    }
+  },
+  "context_window/character-budget": {
+    "inputs": {
+      "context": "Context"
+    },
+    "outputs": {
+      "context": "Context"
+    },
+    "config": {
+      "max_chars": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "bounded_context",
+        "character_budget",
+        "provenance_preserving"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "budget_compliance",
+        "source_coverage",
+        "latency"
+      ]
+    }
+  },
+  "context_window/relevance-compression": {
+    "inputs": {
+      "query": "Text",
+      "context": "Context"
+    },
+    "outputs": {
+      "context": "Context"
+    },
+    "config": {
+      "min_overlap": "number",
+      "max_chars": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "query_aware_compression_heuristic",
+        "provenance_preserving",
+        "bounded_context"
+      ],
+      "complexity_class": "O(C·T)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "context_precision_heuristic",
+        "source_coverage",
+        "latency"
+      ]
+    }
+  },
+  "context_window/token-budget": {
+    "inputs": {
+      "context": "Context"
+    },
+    "outputs": {
+      "context": "Context"
+    },
+    "config": {
+      "max_chars": "int",
+      "max_tokens": "int",
+      "tokenizer_encoding": "str"
+    },
+    "required": [
+      "max_tokens",
+      "tokenizer_encoding"
+    ],
+    "concurrent": true,
+    "optional_dependency": "tiktoken",
+    "metadata": {
+      "capabilities": [
+        "token_budget",
+        "provenance_preserving",
+        "bounded_context"
+      ],
+      "complexity_class": "O(n log n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "budget_compliance",
+        "source_coverage",
+        "latency"
+      ]
+    }
+  },
+  "contextual_enrichment/llm-contextual-prefix": {
+    "inputs": {
+      "documents": "DocumentBatch",
+      "chunks": "ChunkBatch"
+    },
+    "outputs": {
+      "chunks": "ChunkBatch"
+    },
+    "config": {
+      "max_chunks": "int",
+      "max_document_chars": "int",
+      "max_prefix_chars": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "contextual_retrieval_enrichment",
+        "llm_generated_prefix",
+        "source_text_preserved",
+        "bounded"
+      ],
+      "complexity_class": "O(C·LLM)",
+      "cost_model": "provider_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "prefix_validity",
+        "latency",
+        "cost"
+      ]
+    }
+  },
+  "embedding/contextualized-text": {
+    "inputs": {
+      "chunks": "ChunkBatch"
+    },
+    "outputs": {
+      "vectors": "VectorBatch"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "embedding_from_contextual_text",
+        "requires_injected_embedder",
+        "source_text_preserved"
+      ],
+      "complexity_class": "model_dependent",
+      "cost_model": "model_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "latency",
+        "memory"
+      ]
+    }
+  },
+  "embedding/feature-hashing": {
+    "inputs": {
+      "chunks": "ChunkBatch"
+    },
+    "outputs": {
+      "vectors": "VectorBatch"
+    },
+    "config": {
+      "dimensions": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "feature_hashing",
+        "deterministic",
+        "local",
+        "fixed_dimension"
+      ],
+      "complexity_class": "O(total_tokens + N·D)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "latency",
+        "memory"
+      ]
+    }
+  },
+  "embedding/openai-compatible": {
+    "inputs": {
+      "chunks": "ChunkBatch"
+    },
+    "outputs": {
+      "vectors": "VectorBatch"
+    },
+    "config": {
+      "base_url": "str",
+      "model": "str",
+      "api_key_env": "str",
+      "timeout": "number",
+      "batch_size": "int"
+    },
+    "required": [
+      "base_url",
+      "model"
+    ],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "dense_embedding",
+        "remote_endpoint",
+        "batch",
+        "usage_when_reported"
+      ],
+      "complexity_class": "external_service",
+      "cost_model": "provider_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "latency",
+        "cost"
+      ]
+    }
+  },
+  "embedding/sentence-transformers": {
+    "inputs": {
+      "chunks": "ChunkBatch"
+    },
+    "outputs": {
+      "vectors": "VectorBatch"
+    },
+    "config": {
+      "model_name": "str",
+      "device": "str"
+    },
+    "required": [
+      "model_name"
+    ],
+    "concurrent": false,
+    "optional_dependency": "sentence_transformers",
+    "metadata": {
+      "capabilities": [
+        "dense_embedding",
+        "neural",
+        "batch",
+        "local"
+      ],
+      "complexity_class": "model_dependent",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "embedding_task_quality",
+        "latency",
+        "memory"
+      ]
+    }
+  },
+  "embedding/tfidf": {
+    "inputs": {
+      "chunks": "ChunkBatch"
+    },
+    "outputs": {
+      "vectors": "VectorBatch"
+    },
+    "config": {
+      "max_features": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "sparse_embedding",
+        "deterministic",
+        "local",
+        "batch"
+      ],
+      "complexity_class": "O(n·v)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "latency",
+        "memory"
+      ]
+    }
+  },
+  "evaluation/rag-proxies": {
+    "inputs": {
+      "query": "Text",
+      "answer": "Text",
+      "context": "Text"
+    },
+    "outputs": {
+      "metrics": "JsonObject"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "deterministic_evaluation",
+        "lexical_proxies",
+        "no_external_dependency"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "metrics"
+      ],
+      "quality_metrics": [
+        "context_relevance_proxy",
+        "answer_relevance_proxy",
+        "answer_context_overlap_proxy"
+      ]
+    }
+  },
+  "evaluation/retrieval-metrics": {
+    "inputs": {
+      "result": "JsonObject"
+    },
+    "outputs": {
+      "metrics": "JsonObject"
+    },
+    "config": {
+      "k": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "precision_at_k",
+        "recall_at_k",
+        "mrr",
+        "ndcg",
+        "deterministic"
+      ],
+      "complexity_class": "O(k log k)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "metric_correctness",
+        "latency"
+      ]
+    }
+  },
+  "evolution/abstain-on-uncited": {
+    "inputs": {
+      "answer": "Text",
+      "assessment": "JsonObject"
+    },
+    "outputs": {
+      "answer": "Text"
+    },
+    "config": {
+      "message": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "abstention_policy",
+        "deterministic",
+        "bounded"
+      ],
+      "complexity_class": "O(c)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "policy_compliance",
+        "latency"
+      ]
+    }
+  },
+  "generation/json-object": {
+    "inputs": {
+      "prompt": "Text"
+    },
+    "outputs": {
+      "value": "JsonObject"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "structured_output",
+        "json_validation",
+        "provider_dependent"
+      ],
+      "complexity_class": "provider_dependent",
+      "cost_model": "provider_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "schema_validity",
+        "task_quality",
+        "latency",
+        "cost"
+      ]
+    }
+  },
+  "generation/openai-compatible": {
+    "inputs": {
+      "input": "GenerationInput"
+    },
+    "outputs": {
+      "result": "GenerationOutput"
+    },
+    "config": {
+      "base_url": "str",
+      "model": "str",
+      "timeout": "number",
+      "max_tokens": "int",
+      "temperature": "number"
+    },
+    "required": [
+      "base_url",
+      "model"
+    ],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "llm_generation",
+        "remote_endpoint",
+        "usage_when_reported"
+      ],
+      "complexity_class": "external_service",
+      "cost_model": "provider_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "task_quality",
+        "groundedness",
+        "latency",
+        "cost"
+      ]
+    }
+  },
+  "generation/prompted": {
+    "inputs": {
+      "prompt": "Text"
+    },
+    "outputs": {
+      "answer": "Text"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "prompt_generation",
+        "provider_dependent"
+      ],
+      "complexity_class": "external_service",
+      "cost_model": "provider_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "task_quality",
+        "groundedness",
+        "latency",
+        "cost"
+      ]
+    }
+  },
+  "generation/rag": {
+    "inputs": {
+      "query": "Text",
+      "context": "Context"
+    },
+    "outputs": {
+      "answer": "Text"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "context_conditioned",
+        "context_conditioned_generation"
+      ],
+      "complexity_class": "external_service",
+      "cost_model": "provider_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "task_quality",
+        "groundedness",
+        "latency",
+        "cost"
+      ]
+    }
+  },
+  "graph/extract-triples": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "graph": "JsonObject"
+    },
+    "config": {
+      "max_documents": "int",
+      "max_document_chars": "int",
+      "max_triples": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "knowledge_graph_construction",
+        "model_assisted_extraction",
+        "source_provenance",
+        "bounded_output"
+      ],
+      "complexity_class": "model_dependent_linear_in_documents",
+      "cost_model": "generation_per_document",
+      "data_kinds": [
+        "text",
+        "knowledge_graph"
+      ],
+      "quality_metrics": [
+        "triple_precision",
+        "triple_recall",
+        "provenance_coverage",
+        "latency"
+      ]
+    }
+  },
+  "graph/query-paths": {
+    "inputs": {
+      "graph": "JsonObject",
+      "query": "Text"
+    },
+    "outputs": {
+      "paths": "JsonObject"
+    },
+    "config": {
+      "max_depth": "int",
+      "max_branching": "int",
+      "max_paths": "int",
+      "direction": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "knowledge_graph_traversal",
+        "bounded_bfs",
+        "provenance_paths",
+        "deterministic"
+      ],
+      "complexity_class": "bounded_graph_traversal",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "knowledge_graph",
+        "text"
+      ],
+      "quality_metrics": [
+        "path_relevance",
+        "provenance_coverage",
+        "latency"
+      ]
+    }
+  },
+  "indexing/rag-handle": {
+    "inputs": {
+      "path": "Text"
+    },
+    "outputs": {
+      "handle": "IndexHandle"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "persistent_indexing",
+        "index_handle",
+        "side_effecting"
+      ],
+      "complexity_class": "backend_dependent",
+      "cost_model": "index_backend",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "index_integrity",
+        "index_latency",
+        "storage"
+      ]
+    }
+  },
+  "indexing/vector-batch": {
+    "inputs": {
+      "chunks": "ChunkBatch",
+      "vectors": "VectorBatch"
+    },
+    "outputs": {
+      "handle": "IndexHandle"
+    },
+    "config": {
+      "path": "str",
+      "embedding_method": "str",
+      "dimensions": "int",
+      "max_features": "int",
+      "model_name": "str",
+      "base_url": "str",
+      "api_key_env": "str",
+      "device": "str",
+      "timeout": "number",
+      "batch_size": "int",
+      "top_k": "int",
+      "min_score": "number"
+    },
+    "required": [
+      "path",
+      "embedding_method"
+    ],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "vector_batch_persistence",
+        "sqlite_vector_store",
+        "index_handle",
+        "explicit_embedding_query_encoder"
+      ],
+      "complexity_class": "O(N·D)",
+      "cost_model": "local_storage",
+      "data_kinds": [
+        "text",
+        "vectors"
+      ],
+      "quality_metrics": [
+        "index_integrity",
+        "retrieval_quality",
+        "latency",
+        "storage"
+      ]
+    }
+  },
+  "ingestion/local-files": {
+    "inputs": {
+      "path": "Text"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {
+      "max_file_bytes": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "bounded_read",
+        "provenance",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "pdf",
+        "html",
+        "csv",
+        "json",
+        "docx"
+      ],
+      "quality_metrics": [
+        "document_coverage",
+        "parse_success",
+        "latency"
+      ]
+    }
+  },
+  "input/external": {
+    "inputs": {},
+    "outputs": {
+      "value": "Text"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/index-handle": {
+    "inputs": {},
+    "outputs": {
+      "handle": "IndexHandle"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_index_capability",
+        "owner_checked",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "index"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "access_control",
+        "latency"
+      ]
+    }
+  },
+  "input/json": {
+    "inputs": {},
+    "outputs": {
+      "value": "JsonObject"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "json_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "json"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/query": {
+    "inputs": {},
+    "outputs": {
+      "query": "QueryInput"
+    },
+    "config": {
+      "key": "str",
+      "top_k": "int"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "typed_query_input",
+        "explicit_external_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-agent-result": {
+    "inputs": {},
+    "outputs": {
+      "value": "AgentResult"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "agent"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-chunk-batch": {
+    "inputs": {},
+    "outputs": {
+      "value": "ChunkBatch"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "chunks"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-context": {
+    "inputs": {},
+    "outputs": {
+      "value": "Context"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-document-batch": {
+    "inputs": {},
+    "outputs": {
+      "value": "DocumentBatch"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "documents"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-evidence": {
+    "inputs": {},
+    "outputs": {
+      "value": "Evidence"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "retrieval"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-generation-input": {
+    "inputs": {},
+    "outputs": {
+      "value": "GenerationInput"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-generation-output": {
+    "inputs": {},
+    "outputs": {
+      "value": "GenerationOutput"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-retrieval-batch": {
+    "inputs": {},
+    "outputs": {
+      "value": "RetrievalBatch"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "retrieval"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-vector-batch": {
+    "inputs": {},
+    "outputs": {
+      "value": "VectorBatch"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "vectors"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "literal/value": {
+    "inputs": {},
+    "outputs": {
+      "value": "Text"
+    },
+    "config": {
+      "value": "str"
+    },
+    "required": [
+      "value"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "deterministic",
+        "constant_output"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "merge/concat": {
+    "inputs": {
+      "left": "Text",
+      "right": "Text"
+    },
+    "outputs": {
+      "value": "Text"
+    },
+    "config": {
+      "separator": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "merge",
+        "deterministic",
+        "explicit_separator"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "content_preservation",
+        "latency"
+      ]
+    }
+  },
+  "merge/json-objects": {
+    "inputs": {
+      "left": "JsonObject",
+      "right": "JsonObject"
+    },
+    "outputs": {
+      "value": "JsonObject"
+    },
+    "config": {
+      "on_conflict": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "merge",
+        "json",
+        "conflict_policy"
+      ],
+      "complexity_class": "O(k)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "json"
+      ],
+      "quality_metrics": [
+        "key_preservation",
+        "conflict_policy_compliance",
+        "latency"
+      ]
+    }
+  },
+  "metadata_enrichment/document-stats": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "document_statistics",
+        "content_fingerprint",
+        "deterministic"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "metadata_completeness",
+        "latency"
+      ]
+    }
+  },
+  "metadata_enrichment/source-metadata": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "metadata_enrichment",
+        "deterministic",
+        "provenance"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "metadata_completeness",
+        "latency"
+      ]
+    }
+  },
+  "parsing/default": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "format_dispatch",
+        "provenance",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "html",
+        "csv",
+        "json"
+      ],
+      "quality_metrics": [
+        "parse_success",
+        "structure_preservation",
+        "latency"
+      ]
+    }
+  },
+  "parsing/markdown-text": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "markdown_text_extraction",
+        "deterministic",
+        "provenance"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "text_preservation",
+        "structure_loss",
+        "latency"
+      ]
+    }
+  },
+  "prompt/grounded": {
+    "inputs": {
+      "query": "Text",
+      "context": "Context"
+    },
+    "outputs": {
+      "prompt": "Text"
+    },
+    "config": {
+      "template": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "prompt_template",
+        "grounding_instructions",
+        "safe_substitution"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "prompt_contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "query_transformation/decompose-query": {
+    "inputs": {
+      "query": "Text"
+    },
+    "outputs": {
+      "queries": "JsonObject"
+    },
+    "config": {
+      "max_queries": "int",
+      "max_query_chars": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "llm_query_decomposition",
+        "bounded",
+        "model_dependent"
+      ],
+      "complexity_class": "external_service",
+      "cost_model": "provider_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "query_coverage",
+        "retrieval_quality",
+        "latency",
+        "cost"
+      ]
+    }
+  },
+  "query_transformation/explicit-synonym-expansion": {
+    "inputs": {
+      "query": "QueryInput"
+    },
+    "outputs": {
+      "query": "QueryInput"
+    },
+    "config": {
+      "rules": "str",
+      "max_expansions_per_term": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_query_expansion",
+        "deterministic",
+        "local"
+      ],
+      "complexity_class": "O(r·q)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "query_preservation",
+        "retrieval_quality",
+        "latency"
+      ]
+    }
+  },
+  "query_transformation/keyword-extraction": {
+    "inputs": {
+      "query": "QueryInput"
+    },
+    "outputs": {
+      "query": "QueryInput"
+    },
+    "config": {
+      "max_terms": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "lexical_query_simplification",
+        "deterministic",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "latency"
+      ]
+    }
+  },
+  "query_transformation/normalize-query": {
+    "inputs": {
+      "query": "QueryInput"
+    },
+    "outputs": {
+      "query": "QueryInput"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "query_normalization",
+        "deterministic",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "query_preservation",
+        "latency"
+      ]
+    }
+  },
+  "reranking/cross-encoder": {
+    "inputs": {
+      "items": "RetrievalBatch"
+    },
+    "outputs": {
+      "items": "RetrievalBatch"
+    },
+    "config": {
+      "model_name": "str",
+      "device": "str",
+      "batch_size": "int"
+    },
+    "required": [
+      "model_name"
+    ],
+    "concurrent": false,
+    "optional_dependency": "sentence_transformers",
+    "metadata": {
+      "capabilities": [
+        "neural_reranking",
+        "cross_encoder",
+        "local_model"
+      ],
+      "complexity_class": "O(k·model)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "ranking_quality",
+        "latency",
+        "memory"
+      ]
+    }
+  },
+  "reranking/lexical": {
+    "inputs": {
+      "query": "Text",
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {
+      "query_weight": "float"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "lexical_reranking",
+        "deterministic",
+        "local"
+      ],
+      "complexity_class": "O(k·q)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "ranking_quality",
+        "latency"
+      ]
+    }
+  },
+  "reranking/mmr": {
+    "inputs": {
+      "query": "Text",
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {
+      "relevance_weight": "float",
+      "top_k": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "diversity_reranking",
+        "embedding_based",
+        "deduplication"
+      ],
+      "complexity_class": "O(k²·d)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "ranking_quality",
+        "diversity",
+        "latency"
+      ]
+    }
+  },
+  "retrieval/bm25": {
+    "inputs": {
+      "query": "Text"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {
+      "top_k": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "sparse_retrieval",
+        "bm25",
+        "requires_active_sparse_index"
+      ],
+      "complexity_class": "O(postings + candidates log candidates)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "latency"
+      ]
+    }
+  },
+  "retrieval/hyde": {
+    "inputs": {
+      "query": "Text"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {
+      "top_k": "int",
+      "rrf_k": "int",
+      "include_original": "bool",
+      "max_hypothetical_chars": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "hypothetical_document_embeddings",
+        "dense_retrieval",
+        "optional_original_query_fusion",
+        "bounded_generation"
+      ],
+      "complexity_class": "two_retrievals_plus_generation",
+      "cost_model": "generation_plus_retrieval",
+      "data_kinds": [
+        "text",
+        "evidence"
+      ],
+      "quality_metrics": [
+        "recall_at_k",
+        "mrr",
+        "latency",
+        "cost_per_query"
+      ]
+    }
+  },
+  "retrieval/index-handle": {
+    "inputs": {
+      "query": "Text",
+      "handle": "IndexHandle"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "handle_based_retrieval",
+        "ownership_checked",
+        "backend_dependent"
+      ],
+      "complexity_class": "backend_dependent",
+      "cost_model": "index_backend",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "recall",
+        "latency"
+      ]
+    }
+  },
+  "retrieval/multi-query-fusion": {
+    "inputs": {
+      "queries": "JsonObject"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {
+      "top_k": "int",
+      "rrf_k": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "multi_query_retrieval",
+        "rrf",
+        "bounded",
+        "requires_indexed_pipeline"
+      ],
+      "complexity_class": "Q·R + O(N log N)",
+      "cost_model": "backend_dependent",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "recall_at_k",
+        "mrr",
+        "latency",
+        "cost"
+      ]
+    }
+  },
+  "retrieval/rag": {
+    "inputs": {
+      "query": "Text"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "retrieval",
+        "hybrid_config_dependent",
+        "provenance"
+      ],
+      "complexity_class": "backend_dependent",
+      "cost_model": "index_backend",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "recall",
+        "latency"
+      ]
+    }
+  },
+  "retrieval/rrf-fusion": {
+    "inputs": {
+      "dense": "Evidence",
+      "sparse": "Evidence"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {
+      "rrf_k": "int",
+      "top_k": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "dense_sparse_fusion",
+        "rrf",
+        "deterministic"
+      ],
+      "complexity_class": "O(N log N)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "ranking_quality",
+        "latency"
+      ]
+    }
+  },
+  "retrieval/score-threshold": {
+    "inputs": {
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "evidence": "Evidence"
+    },
+    "config": {
+      "min_score": "number",
+      "top_k": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "score_filtering",
+        "bounded_output",
+        "deterministic"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "precision_at_k",
+        "recall_at_k",
+        "latency"
+      ]
+    }
+  },
+  "transform/normalize": {
+    "inputs": {
+      "text": "Text"
+    },
+    "outputs": {
+      "value": "Text"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "text_normalization",
+        "deterministic",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "content_preservation",
+        "latency"
+      ]
+    }
+  },
+  "transform/prefix": {
+    "inputs": {
+      "text": "Text"
+    },
+    "outputs": {
+      "value": "Text"
+    },
+    "config": {
+      "prefix": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "text_transform",
+        "deterministic",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "content_preservation",
+        "latency"
+      ]
+    }
+  },
+  "tree/raptor": {
+    "inputs": {
+      "documents": "DocumentBatch"
+    },
+    "outputs": {
+      "chunks": "ChunkBatch"
+    },
+    "config": {
+      "chunk_size": "int",
+      "overlap": "int",
+      "max_cluster_size": "int",
+      "max_depth": "int",
+      "summary_max_chars": "int",
+      "require_abstractive": "bool"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "tree_processing",
+        "recursive_embedding_clustering",
+        "summary_nodes",
+        "provenance",
+        "extractive_fallback"
+      ],
+      "complexity_class": "model_dependent_recursive_clustering",
+      "cost_model": "embedding_plus_optional_generation",
+      "data_kinds": [
+        "text",
+        "tree"
+      ],
+      "quality_metrics": [
+        "tree_integrity",
+        "summary_quality",
+        "retrieval_recall",
+        "latency"
+      ]
+    }
+  },
+  "verification/citation-membership": {
+    "inputs": {
+      "answer": "Text",
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "assessment": "JsonObject"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "citation_membership",
+        "deterministic",
+        "provenance_check"
+      ],
+      "complexity_class": "O(a+e)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "citation_membership_accuracy",
+        "latency"
+      ]
+    }
+  },
+  "verification/exact-quotes": {
+    "inputs": {
+      "answer": "Text",
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "assessment": "JsonObject"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "exact_quote_check",
+        "deterministic",
+        "provenance_check"
+      ],
+      "complexity_class": "O(a·e)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "quote_match_accuracy",
+        "latency"
+      ]
+    }
+  },
+  "verification/lexical-support-heuristic": {
+    "inputs": {
+      "answer": "Text",
+      "evidence": "Evidence"
+    },
+    "outputs": {
+      "assessment": "JsonObject"
+    },
+    "config": {
+      "min_overlap": "number"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "claim_level_lexical_overlap",
+        "heuristic_only",
+        "deterministic"
+      ],
+      "complexity_class": "O(a·e)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "heuristic_coverage",
+        "latency"
+      ]
+    }
+  }
+}

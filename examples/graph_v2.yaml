@@ -1,0 +1,28 @@
+schema_version: "2"
+pipeline:
+  id: question_prep
+  config:
+    max_workers: 2
+stages:
+  - id: question
+    type: input
+    method: external
+    config: {key: question}
+  - id: normalize
+    type: transform
+    method: normalize
+  - id: prefix
+    type: transform
+    method: prefix
+    config: {prefix: 'Question: '}
+  - id: combine
+    type: merge
+    method: concat
+    config: {separator: ' | '}
+connections:
+  - {from: question.value, to: normalize.text}
+  - {from: question.value, to: prefix.text}
+  - {from: normalize.value, to: combine.left}
+  - {from: prefix.value, to: combine.right}
+outputs:
+  - {from: combine.value, name: result}

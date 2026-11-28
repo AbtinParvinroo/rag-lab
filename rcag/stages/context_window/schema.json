@@ -1,0 +1,106 @@
+{
+  "schema_version": "1",
+  "stage_type": "context_window",
+  "methods": {
+    "character-budget": {
+      "inputs": {
+        "context": "Context"
+      },
+      "outputs": {
+        "context": "Context"
+      },
+      "config": {
+        "max_chars": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "bounded_context",
+          "character_budget",
+          "provenance_preserving"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "budget_compliance",
+          "source_coverage",
+          "latency"
+        ]
+      }
+    },
+    "relevance-compression": {
+      "inputs": {
+        "query": "Text",
+        "context": "Context"
+      },
+      "outputs": {
+        "context": "Context"
+      },
+      "config": {
+        "min_overlap": "number",
+        "max_chars": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "query_aware_compression_heuristic",
+          "provenance_preserving",
+          "bounded_context"
+        ],
+        "complexity_class": "O(C·T)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "context_precision_heuristic",
+          "source_coverage",
+          "latency"
+        ]
+      }
+    },
+    "token-budget": {
+      "inputs": {
+        "context": "Context"
+      },
+      "outputs": {
+        "context": "Context"
+      },
+      "config": {
+        "max_chars": "int",
+        "max_tokens": "int",
+        "tokenizer_encoding": "str"
+      },
+      "required": [
+        "max_tokens",
+        "tokenizer_encoding"
+      ],
+      "concurrent": true,
+      "optional_dependency": "tiktoken",
+      "metadata": {
+        "capabilities": [
+          "token_budget",
+          "provenance_preserving",
+          "bounded_context"
+        ],
+        "complexity_class": "O(n log n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "budget_compliance",
+          "source_coverage",
+          "latency"
+        ]
+      }
+    }
+  }
+}

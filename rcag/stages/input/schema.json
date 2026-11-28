@@ -1,0 +1,404 @@
+{
+  "schema_version": "1",
+  "stage_type": "input",
+  "methods": {
+    "external": {
+      "inputs": {},
+      "outputs": {
+        "value": "Text"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "index-handle": {
+      "inputs": {},
+      "outputs": {
+        "handle": "IndexHandle"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_index_capability",
+          "owner_checked",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "index"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "access_control",
+          "latency"
+        ]
+      }
+    },
+    "json": {
+      "inputs": {},
+      "outputs": {
+        "value": "JsonObject"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "json_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "json"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "query": {
+      "inputs": {},
+      "outputs": {
+        "query": "QueryInput"
+      },
+      "config": {
+        "key": "str",
+        "top_k": "int"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "typed_query_input",
+          "explicit_external_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-agent-result": {
+      "inputs": {},
+      "outputs": {
+        "value": "AgentResult"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "agent"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-chunk-batch": {
+      "inputs": {},
+      "outputs": {
+        "value": "ChunkBatch"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "chunks"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-context": {
+      "inputs": {},
+      "outputs": {
+        "value": "Context"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-document-batch": {
+      "inputs": {},
+      "outputs": {
+        "value": "DocumentBatch"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "documents"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-evidence": {
+      "inputs": {},
+      "outputs": {
+        "value": "Evidence"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "retrieval"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-generation-input": {
+      "inputs": {},
+      "outputs": {
+        "value": "GenerationInput"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-generation-output": {
+      "inputs": {},
+      "outputs": {
+        "value": "GenerationOutput"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-retrieval-batch": {
+      "inputs": {},
+      "outputs": {
+        "value": "RetrievalBatch"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "retrieval"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-vector-batch": {
+      "inputs": {},
+      "outputs": {
+        "value": "VectorBatch"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "vectors"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "pipeline_id": "text_normalization_demo",
+  "slots": [
+    {
+      "slot_id": "normalizer",
+      "stage_type": "transform",
+      "profile": {
+        "contract": "Text",
+        "data_kind": "text",
+        "requires_local": true
+      },
+      "external_inputs": {
+        "text": {"kind": "Text", "version": "1"}
+      }
+    }
+  ],
+  "edges": []
+}

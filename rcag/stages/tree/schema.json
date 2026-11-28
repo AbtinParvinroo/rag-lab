@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "stage_type": "tree",
+  "methods": {
+    "raptor": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "chunks": "ChunkBatch"
+      },
+      "config": {
+        "chunk_size": "int",
+        "overlap": "int",
+        "max_cluster_size": "int",
+        "max_depth": "int",
+        "summary_max_chars": "int",
+        "require_abstractive": "bool"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "tree_processing",
+          "recursive_embedding_clustering",
+          "summary_nodes",
+          "provenance",
+          "extractive_fallback"
+        ],
+        "complexity_class": "model_dependent_recursive_clustering",
+        "cost_model": "embedding_plus_optional_generation",
+        "data_kinds": [
+          "text",
+          "tree"
+        ],
+        "quality_metrics": [
+          "tree_integrity",
+          "summary_quality",
+          "retrieval_recall",
+          "latency"
+        ]
+      }
+    }
+  }
+}

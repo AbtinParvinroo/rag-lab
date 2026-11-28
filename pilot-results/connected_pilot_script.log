@@ -1,0 +1,10 @@
+PASS api=dag transport=in_process evidence=1 answer_fact=True
+PASS api=dag transport=json evidence=1 answer_fact=True
+PASS api=dag transport=artifact evidence=1 answer_fact=True
+PASS api=dag transport=auto evidence=1 answer_fact=True
+PASS api=classic transport=in_process evidence=1 answer_fact=True
+PASS api=classic transport=json evidence=1 answer_fact=True
+PASS api=classic transport=artifact evidence=1 answer_fact=True
+PASS api=classic transport=auto evidence=1 answer_fact=True
+SUMMARY passed=8 failed=0
+REPORT /mnt/data/rcag_pilot_fresh/pilot-results/text_rag_connected_runs.json

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "stage_type": "prompt",
+  "methods": {
+    "grounded": {
+      "inputs": {
+        "query": "Text",
+        "context": "Context"
+      },
+      "outputs": {
+        "prompt": "Text"
+      },
+      "config": {
+        "template": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "prompt_template",
+          "grounding_instructions",
+          "safe_substitution"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "prompt_contract_compliance",
+          "latency"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "stage_type": "evolution",
+  "methods": {
+    "abstain-on-uncited": {
+      "inputs": {
+        "answer": "Text",
+        "assessment": "JsonObject"
+      },
+      "outputs": {
+        "answer": "Text"
+      },
+      "config": {
+        "message": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "abstention_policy",
+          "deterministic",
+          "bounded"
+        ],
+        "complexity_class": "O(c)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "policy_compliance",
+          "latency"
+        ]
+      }
+    }
+  }
+}

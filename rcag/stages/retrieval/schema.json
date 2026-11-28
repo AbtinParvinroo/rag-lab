@@ -1,0 +1,230 @@
+{
+  "schema_version": "1",
+  "stage_type": "retrieval",
+  "methods": {
+    "bm25": {
+      "inputs": {
+        "query": "Text"
+      },
+      "outputs": {
+        "evidence": "Evidence"
+      },
+      "config": {
+        "top_k": "int"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "sparse_retrieval",
+          "bm25",
+          "requires_active_sparse_index"
+        ],
+        "complexity_class": "O(postings + candidates log candidates)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "latency"
+        ]
+      }
+    },
+    "hyde": {
+      "inputs": {
+        "query": "Text"
+      },
+      "outputs": {
+        "evidence": "Evidence"
+      },
+      "config": {
+        "top_k": "int",
+        "rrf_k": "int",
+        "include_original": "bool",
+        "max_hypothetical_chars": "int"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "hypothetical_document_embeddings",
+          "dense_retrieval",
+          "optional_original_query_fusion",
+          "bounded_generation"
+        ],
+        "complexity_class": "two_retrievals_plus_generation",
+        "cost_model": "generation_plus_retrieval",
+        "data_kinds": [
+          "text",
+          "evidence"
+        ],
+        "quality_metrics": [
+          "recall_at_k",
+          "mrr",
+          "latency",
+          "cost_per_query"
+        ]
+      }
+    },
+    "index-handle": {
+      "inputs": {
+        "query": "Text",
+        "handle": "IndexHandle"
+      },
+      "outputs": {
+        "evidence": "Evidence"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "handle_based_retrieval",
+          "ownership_checked",
+          "backend_dependent"
+        ],
+        "complexity_class": "backend_dependent",
+        "cost_model": "index_backend",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "recall",
+          "latency"
+        ]
+      }
+    },
+    "multi-query-fusion": {
+      "inputs": {
+        "queries": "JsonObject"
+      },
+      "outputs": {
+        "evidence": "Evidence"
+      },
+      "config": {
+        "top_k": "int",
+        "rrf_k": "int"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "multi_query_retrieval",
+          "rrf",
+          "bounded",
+          "requires_indexed_pipeline"
+        ],
+        "complexity_class": "Q·R + O(N log N)",
+        "cost_model": "backend_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "recall_at_k",
+          "mrr",
+          "latency",
+          "cost"
+        ]
+      }
+    },
+    "rag": {
+      "inputs": {
+        "query": "Text"
+      },
+      "outputs": {
+        "evidence": "Evidence"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "retrieval",
+          "hybrid_config_dependent",
+          "provenance"
+        ],
+        "complexity_class": "backend_dependent",
+        "cost_model": "index_backend",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "recall",
+          "latency"
+        ]
+      }
+    },
+    "rrf-fusion": {
+      "inputs": {
+        "dense": "Evidence",
+        "sparse": "Evidence"
+      },
+      "outputs": {
+        "evidence": "Evidence"
+      },
+      "config": {
+        "rrf_k": "int",
+        "top_k": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "dense_sparse_fusion",
+          "rrf",
+          "deterministic"
+        ],
+        "complexity_class": "O(N log N)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "ranking_quality",
+          "latency"
+        ]
+      }
+    },
+    "score-threshold": {
+      "inputs": {
+        "evidence": "Evidence"
+      },
+      "outputs": {
+        "evidence": "Evidence"
+      },
+      "config": {
+        "min_score": "number",
+        "top_k": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "score_filtering",
+          "bounded_output",
+          "deterministic"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "precision_at_k",
+          "recall_at_k",
+          "latency"
+        ]
+      }
+    }
+  }
+}

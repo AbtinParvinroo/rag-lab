@@ -1,0 +1,84 @@
+{
+  "schema_version": "1",
+  "stage_type": "indexing",
+  "methods": {
+    "rag-handle": {
+      "inputs": {
+        "path": "Text"
+      },
+      "outputs": {
+        "handle": "IndexHandle"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "persistent_indexing",
+          "index_handle",
+          "side_effecting"
+        ],
+        "complexity_class": "backend_dependent",
+        "cost_model": "index_backend",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "index_integrity",
+          "index_latency",
+          "storage"
+        ]
+      }
+    },
+    "vector-batch": {
+      "inputs": {
+        "chunks": "ChunkBatch",
+        "vectors": "VectorBatch"
+      },
+      "outputs": {
+        "handle": "IndexHandle"
+      },
+      "config": {
+        "path": "str",
+        "embedding_method": "str",
+        "dimensions": "int",
+        "max_features": "int",
+        "model_name": "str",
+        "base_url": "str",
+        "api_key_env": "str",
+        "device": "str",
+        "timeout": "number",
+        "batch_size": "int",
+        "top_k": "int",
+        "min_score": "number"
+      },
+      "required": [
+        "path",
+        "embedding_method"
+      ],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "vector_batch_persistence",
+          "sqlite_vector_store",
+          "index_handle",
+          "explicit_embedding_query_encoder"
+        ],
+        "complexity_class": "O(N·D)",
+        "cost_model": "local_storage",
+        "data_kinds": [
+          "text",
+          "vectors"
+        ],
+        "quality_metrics": [
+          "index_integrity",
+          "retrieval_quality",
+          "latency",
+          "storage"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+groups:
+  - name: rcag-availability
+    rules:
+      - alert: RCAGAPITargetDown
+        expr: up{job="rcag-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: rcag
+        annotations:
+          summary: "RCAG API metrics endpoint is unavailable"
+          description: "Prometheus has failed to scrape the RCAG API for at least two minutes."
+      - alert: RCAGAPIRequestFailures
+        expr: increase(rcag_api_requests_total{status="failed"}[5m]) >= 5
+        for: 2m
+        labels:
+          severity: warning
+          service: rcag
+        annotations:
+          summary: "RCAG API request failures increased"
+          description: "At least five failed API requests were observed in the last five minutes. Inspect sanitized application logs."
+      - alert: RCAGStageFailures
+        expr: increase(rcag_stage_events_total{status="failed"}[10m]) >= 3
+        for: 2m
+        labels:
+          severity: warning
+          service: rcag
+        annotations:
+          summary: "RCAG stage failures detected"
+          description: "At least three failed stage events were observed in the last ten minutes."

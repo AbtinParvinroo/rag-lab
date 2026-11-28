@@ -1,0 +1,35 @@
+{
+  "schema_version": "1",
+  "stage_type": "literal",
+  "methods": {
+    "value": {
+      "inputs": {},
+      "outputs": {
+        "value": "Text"
+      },
+      "config": {
+        "value": "str"
+      },
+      "required": [
+        "value"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "deterministic",
+          "constant_output"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    }
+  }
+}

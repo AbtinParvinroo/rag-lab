@@ -1,0 +1,48 @@
+schema_version: 1
+pipeline:
+  name: local_knowledge_base
+  config:
+    database_path: ./data/knowledge.sqlite3
+    embedder_path: ./data/legacy-tfidf.json
+    retrieval_mode: hybrid
+    top_k: 5
+    llm_base_url: http://127.0.0.1:8000/v1
+    llm_model: your-local-model
+    llm_api_key_env: LOCAL_LLM_API_KEY
+  stages:
+    - id: parse_documents
+      type: parsing
+      method: default
+      config: {}
+    - id: clean_documents
+      type: cleaning
+      method: text-cleaner
+      config:
+        unicode_form: NFC
+        remove_boilerplate: false
+    - id: chunk_documents
+      type: chunking
+      method: recursive
+      config:
+        chunk_size: 900
+        overlap: 120
+    - id: embed_chunks
+      type: embedding
+      method: tfidf
+      config:
+        max_features: 20000
+    - id: retrieve_context
+      type: retrieval
+      method: hybrid
+      config:
+        top_k: 5
+        rrf_k: 60
+    - id: generate_answer
+      type: generation
+      method: openai-compatible
+      config:
+        base_url: http://127.0.0.1:8000/v1
+        model: your-local-model
+        api_key_env: LOCAL_LLM_API_KEY
+        timeout: 60
+        max_tokens: 512

@@ -1,0 +1,89 @@
+{
+  "schema_version": "1",
+  "stage_type": "adapter",
+  "methods": {
+    "generation-text": {
+      "inputs": {
+        "result": "GenerationOutput"
+      },
+      "outputs": {
+        "text": "Text"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_contract_conversion",
+          "generation_output_adapter"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "query-text": {
+      "inputs": {
+        "query": "QueryInput"
+      },
+      "outputs": {
+        "value": "Text"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_contract_conversion",
+          "query_adapter"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "retrieval-batch": {
+      "inputs": {
+        "query": "QueryInput",
+        "evidence": "Evidence"
+      },
+      "outputs": {
+        "items": "RetrievalBatch"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_contract_conversion",
+          "retrieval_batch_builder",
+          "provenance"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    }
+  }
+}

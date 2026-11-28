@@ -1,0 +1,382 @@
+[
+  {
+    "method": "adapter/generation-text",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "adapter/query-text",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "adapter/retrieval-batch",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "agent/bounded-tools",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "chunking/hierarchical",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "chunking/markdown-sections",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "chunking/recursive",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "chunking/semantic-boundary",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "chunking/sentence-aware",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "cleaning/regex-pii-redaction",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "cleaning/text-cleaner",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "context_assembly/default",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "context_assembly/rag",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "context_assembly/source-diverse",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "context_window/character-budget",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "context_window/relevance-compression",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "context_window/token-budget",
+    "status": "BLOCKED_OPTIONAL_DEP",
+    "detail": "tiktoken"
+  },
+  {
+    "method": "contextual_enrichment/llm-contextual-prefix",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "embedding/contextualized-text",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "embedding/feature-hashing",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "embedding/openai-compatible",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "embedding/sentence-transformers",
+    "status": "BLOCKED_OPTIONAL_DEP",
+    "detail": "sentence_transformers"
+  },
+  {
+    "method": "embedding/tfidf",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "evaluation/rag-proxies",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "evaluation/retrieval-metrics",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "evolution/abstain-on-uncited",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "generation/json-object",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "generation/openai-compatible",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "generation/prompted",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "generation/rag",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "graph/extract-triples",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "graph/query-paths",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "indexing/rag-handle",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "indexing/vector-batch",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "ingestion/local-files",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/external",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/index-handle",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/json",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/query",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-agent-result",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-chunk-batch",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-context",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-document-batch",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-evidence",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-generation-input",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-generation-output",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-retrieval-batch",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "input/typed-vector-batch",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "literal/value",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "merge/concat",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "merge/json-objects",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "metadata_enrichment/document-stats",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "metadata_enrichment/source-metadata",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "parsing/default",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "parsing/markdown-text",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "prompt/grounded",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "query_transformation/decompose-query",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "query_transformation/explicit-synonym-expansion",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "query_transformation/keyword-extraction",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "query_transformation/normalize-query",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "reranking/cross-encoder",
+    "status": "BLOCKED_OPTIONAL_DEP",
+    "detail": "sentence_transformers"
+  },
+  {
+    "method": "reranking/lexical",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "reranking/mmr",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "retrieval/bm25",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "retrieval/hyde",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "retrieval/index-handle",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "retrieval/multi-query-fusion",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "retrieval/rag",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "retrieval/rrf-fusion",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "retrieval/score-threshold",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "transform/normalize",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "transform/prefix",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "tree/raptor",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "verification/citation-membership",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "verification/exact-quotes",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  },
+  {
+    "method": "verification/lexical-support-heuristic",
+    "status": "PASS",
+    "detail": "processor executed; output ports/contracts and fixture sanity assertions validated"
+  }
+]

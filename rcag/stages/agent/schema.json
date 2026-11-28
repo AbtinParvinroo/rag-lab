@@ -1,0 +1,34 @@
+{
+  "schema_version": "1",
+  "stage_type": "agent",
+  "methods": {
+    "bounded-tools": {
+      "inputs": {
+        "task": "Text"
+      },
+      "outputs": {
+        "result": "AgentResult"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "bounded_execution",
+          "tool_permissions",
+          "execution_trace"
+        ],
+        "complexity_class": "bounded_by_step_limit",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "task_success",
+          "latency"
+        ]
+      }
+    }
+  }
+}

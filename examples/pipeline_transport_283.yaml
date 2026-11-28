@@ -1,0 +1,60 @@
+schema_version: "2"
+pipeline:
+  id: local_document_to_vectors
+  config:
+    max_workers: 1
+    fail_fast: true
+    transport:
+      mode: auto
+      inline_threshold_bytes: 262144
+      max_payload_bytes: 67108864
+stages:
+  - id: source_path
+    type: input
+    method: external
+    config:
+      key: source_path
+  - id: ingestion
+    type: ingestion
+    method: local-files
+    config:
+      max_file_bytes: 10485760
+  - id: parsing
+    type: parsing
+    method: default
+    config: {}
+  - id: cleaning
+    type: cleaning
+    method: text-cleaner
+    config: {}
+  - id: metadata
+    type: metadata_enrichment
+    method: source-metadata
+    config: {}
+  - id: chunking
+    type: chunking
+    method: recursive
+    config:
+      chunk_size: 800
+      overlap: 100
+  - id: embedding
+    type: embedding
+    method: tfidf
+    config:
+      max_features: 4096
+connections:
+  - from: source_path.value
+    to: ingestion.path
+  - from: ingestion.documents
+    to: parsing.documents
+  - from: parsing.documents
+    to: cleaning.documents
+  - from: cleaning.documents
+    to: metadata.documents
+  - from: metadata.documents
+    to: chunking.documents
+  - from: chunking.chunks
+    to: embedding.chunks
+outputs:
+  - from: embedding.vectors
+    name: vectors

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "version": "tiny-local-1",
+  "cases": [
+    {"id": "q1", "query": "Phobos", "relevant_ids": ["chunk-mars"]},
+    {"id": "q2", "query": "Venus", "relevant_ids": ["chunk-venus"]}
+  ]
+}

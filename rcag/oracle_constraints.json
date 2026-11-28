@@ -1,0 +1,20 @@
+[
+  {
+    "rule_id": "local-only-rejects-remote-generation",
+    "reason": "The project requires local execution; remote OpenAI-compatible generation is not allowed.",
+    "field": "requires_local",
+    "operator": "truthy",
+    "value": true,
+    "stage_type": "generation",
+    "method": "openai-compatible"
+  },
+  {
+    "rule_id": "local-only-rejects-remote-generation",
+    "reason": "Sensitive input policy prohibits sending data to the remote OpenAI-compatible generation endpoint.",
+    "field": "sensitive",
+    "operator": "truthy",
+    "value": true,
+    "stage_type": "generation",
+    "method": "openai-compatible"
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "dataset_fingerprint": "sha256:97c99e46390ccca194c2be208efc4434d7b5966835a64db96932f747d012e2e4",
+  "cases": [
+    {
+      "case_id": "whitespace-001",
+      "input_ports": {
+        "text": "  RCAG   Oracle  "
+      },
+      "expected_output": {
+        "value": "RCAG Oracle"
+      }
+    },
+    {
+      "case_id": "whitespace-002",
+      "input_ports": {
+        "text": "line one\n\nline two"
+      },
+      "expected_output": {
+        "value": "line one line two"
+      }
+    }
+  ]
+}

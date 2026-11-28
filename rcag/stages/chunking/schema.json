@@ -1,0 +1,170 @@
+{
+  "schema_version": "1",
+  "stage_type": "chunking",
+  "methods": {
+    "hierarchical": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "chunks": "ChunkBatch"
+      },
+      "config": {
+        "parent_chunk_size": "int",
+        "child_chunk_size": "int",
+        "overlap": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "hierarchical",
+          "parent_child",
+          "provenance",
+          "deterministic"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "boundary_integrity",
+          "parent_child_integrity",
+          "latency"
+        ]
+      }
+    },
+    "markdown-sections": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "chunks": "ChunkBatch"
+      },
+      "config": {
+        "chunk_size": "int",
+        "overlap": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "heading_aware",
+          "provenance",
+          "deterministic"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "section_integrity",
+          "coverage",
+          "latency"
+        ]
+      }
+    },
+    "recursive": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "chunks": "ChunkBatch"
+      },
+      "config": {
+        "chunk_size": "int",
+        "overlap": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "recursive_split",
+          "overlap",
+          "provenance",
+          "deterministic"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "boundary_integrity",
+          "coverage",
+          "latency"
+        ]
+      }
+    },
+    "semantic-boundary": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "chunks": "ChunkBatch"
+      },
+      "config": {
+        "max_chunk_chars": "int",
+        "min_similarity": "number",
+        "overlap_sentences": "int"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "embedding_driven_boundaries",
+          "provenance",
+          "requires_injected_embedder"
+        ],
+        "complexity_class": "O(S·D + S·E)",
+        "cost_model": "model_dependent",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "boundary_quality",
+          "coverage",
+          "latency"
+        ]
+      }
+    },
+    "sentence-aware": {
+      "inputs": {
+        "documents": "DocumentBatch"
+      },
+      "outputs": {
+        "chunks": "ChunkBatch"
+      },
+      "config": {
+        "chunk_size": "int",
+        "overlap_sentences": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "sentence_boundary_aware",
+          "provenance",
+          "deterministic"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "coverage",
+          "boundary_integrity",
+          "latency"
+        ]
+      }
+    }
+  }
+}

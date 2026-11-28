@@ -1,0 +1,95 @@
+{
+  "schema_version": "1",
+  "stage_type": "verification",
+  "methods": {
+    "citation-membership": {
+      "inputs": {
+        "answer": "Text",
+        "evidence": "Evidence"
+      },
+      "outputs": {
+        "assessment": "JsonObject"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "citation_membership",
+          "deterministic",
+          "provenance_check"
+        ],
+        "complexity_class": "O(a+e)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "citation_membership_accuracy",
+          "latency"
+        ]
+      }
+    },
+    "exact-quotes": {
+      "inputs": {
+        "answer": "Text",
+        "evidence": "Evidence"
+      },
+      "outputs": {
+        "assessment": "JsonObject"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "exact_quote_check",
+          "deterministic",
+          "provenance_check"
+        ],
+        "complexity_class": "O(a·e)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "quote_match_accuracy",
+          "latency"
+        ]
+      }
+    },
+    "lexical-support-heuristic": {
+      "inputs": {
+        "answer": "Text",
+        "evidence": "Evidence"
+      },
+      "outputs": {
+        "assessment": "JsonObject"
+      },
+      "config": {
+        "min_overlap": "number"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "claim_level_lexical_overlap",
+          "heuristic_only",
+          "deterministic"
+        ],
+        "complexity_class": "O(a·e)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "heuristic_coverage",
+          "latency"
+        ]
+      }
+    }
+  }
+}

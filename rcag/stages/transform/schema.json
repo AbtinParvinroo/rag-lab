@@ -1,0 +1,64 @@
+{
+  "schema_version": "1",
+  "stage_type": "transform",
+  "methods": {
+    "normalize": {
+      "inputs": {
+        "text": "Text"
+      },
+      "outputs": {
+        "value": "Text"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "text_normalization",
+          "deterministic",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "content_preservation",
+          "latency"
+        ]
+      }
+    },
+    "prefix": {
+      "inputs": {
+        "text": "Text"
+      },
+      "outputs": {
+        "value": "Text"
+      },
+      "config": {
+        "prefix": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "text_transform",
+          "deterministic",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "content_preservation",
+          "latency"
+        ]
+      }
+    }
+  }
+}

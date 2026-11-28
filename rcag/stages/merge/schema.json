@@ -1,0 +1,69 @@
+{
+  "schema_version": "1",
+  "stage_type": "merge",
+  "methods": {
+    "concat": {
+      "inputs": {
+        "left": "Text",
+        "right": "Text"
+      },
+      "outputs": {
+        "value": "Text"
+      },
+      "config": {
+        "separator": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "merge",
+          "deterministic",
+          "explicit_separator"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text"
+        ],
+        "quality_metrics": [
+          "content_preservation",
+          "latency"
+        ]
+      }
+    },
+    "json-objects": {
+      "inputs": {
+        "left": "JsonObject",
+        "right": "JsonObject"
+      },
+      "outputs": {
+        "value": "JsonObject"
+      },
+      "config": {
+        "on_conflict": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "merge",
+          "json",
+          "conflict_policy"
+        ],
+        "complexity_class": "O(k)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "json"
+        ],
+        "quality_metrics": [
+          "key_preservation",
+          "conflict_policy_compliance",
+          "latency"
+        ]
+      }
+    }
+  }
+}

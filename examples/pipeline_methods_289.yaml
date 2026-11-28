@@ -1,0 +1,63 @@
+schema_version: "2"
+pipeline:
+  id: text_methods_289
+  config:
+    max_workers: 1
+    fail_fast: true
+    transport:
+      mode: auto
+      inline_threshold_bytes: 262144
+      max_payload_bytes: 67108864
+stages:
+  - id: source_path
+    type: input
+    method: external
+    config:
+      key: source_path
+  - id: ingestion
+    type: ingestion
+    method: local-files
+    config:
+      max_file_bytes: 10485760
+  - id: markdown_to_text
+    type: parsing
+    method: markdown-text
+    config: {}
+  - id: pii_mask
+    type: cleaning
+    method: regex-pii-redaction
+    config:
+      mask_emails: true
+      mask_phones: true
+      replacement: "[REDACTED]"
+  - id: document_stats
+    type: metadata_enrichment
+    method: document-stats
+    config: {}
+  - id: chunking
+    type: chunking
+    method: markdown-sections
+    config:
+      chunk_size: 800
+      overlap: 80
+  - id: embedding
+    type: embedding
+    method: feature-hashing
+    config:
+      dimensions: 256
+connections:
+  - from: source_path.value
+    to: ingestion.path
+  - from: ingestion.documents
+    to: markdown_to_text.documents
+  - from: markdown_to_text.documents
+    to: pii_mask.documents
+  - from: pii_mask.documents
+    to: document_stats.documents
+  - from: document_stats.documents
+    to: chunking.documents
+  - from: chunking.chunks
+    to: embedding.chunks
+outputs:
+  - from: embedding.vectors
+    name: vectors

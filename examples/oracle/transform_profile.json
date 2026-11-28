@@ -1,0 +1,6 @@
+{
+  "contract": "Text",
+  "input_ports": {"text": "Text"},
+  "required_capabilities": ["deterministic"],
+  "requires_local": true
+}
