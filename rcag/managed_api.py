@@ -99,6 +99,19 @@ class ManagedRAGService:
         self.metrics = MetricsRegistry(namespace="rcag")
         self.logger = ObservabilityHub(logger or ExecutionLogger(self.root / 'executions.jsonl'), self.metrics)
         self.started_at = time.time()
+        # Record model identity once per process so /metrics can attribute every
+        # measurement to the exact generation and embedding models behind it.
+        from . import __version__ as runtime_version
+        from .model_manifest import ModelManifest
+        self.logger.record_model(ModelManifest(
+            provider=os.environ.get('RCAG_LLM_PROVIDER', 'openai-compatible'),
+            model_id=self.settings.llm_model,
+            model_digest=os.environ.get('RCAG_LLM_MODEL_DIGEST', 'unversioned'),
+            embedding_provider='local',
+            embedding_model=os.environ.get('RCAG_EMBEDDING_MODEL', 'tfidf'),
+            embedding_digest=os.environ.get('RCAG_EMBEDDING_DIGEST', 'unversioned'),
+            runtime_version=runtime_version,
+        ))
 
     def authenticate(self, header: str | None) -> str:
         if not header or not header.startswith('Bearer '):

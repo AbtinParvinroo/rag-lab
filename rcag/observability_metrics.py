@@ -6,6 +6,7 @@ PII leakage and unbounded cardinality.
 """
 from __future__ import annotations
 import math
+import re
 import threading
 import time
 import uuid
@@ -14,7 +15,15 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 _trace_id = ContextVar("rcag_trace_id", default=None)
-_ALLOWED_LABELS = frozenset({"stage", "method", "status", "provider", "operation"})
+_ALLOWED_LABELS = frozenset({"stage", "method", "status", "provider", "operation",
+                             "model", "digest", "dataset"})
+# Model identities legitimately contain '.', '/', ':', '@' and '+'. Unknown or
+# unsafe values collapse to "other" so cardinality and log-injection stay bounded.
+_LABEL_PATTERNS = {
+    "model": re.compile(r"[a-z0-9][a-z0-9._:/@+-]{0,95}"),
+    "digest": re.compile(r"(?:sha256:)?[a-z0-9]{8,128}"),
+    "dataset": re.compile(r"[a-z0-9][a-z0-9._:-]{0,63}"),
+}
 
 class MetricsRegistry:
     def __init__(self, *, namespace="rcag"):
@@ -35,9 +44,13 @@ class MetricsRegistry:
             if key not in _ALLOWED_LABELS:
                 continue
             val = str(value).lower()
-            if not val.replace("_", "").replace("-", "").isalnum():
+            pattern = _LABEL_PATTERNS.get(key)
+            if pattern is not None:
+                if not pattern.fullmatch(val):
+                    val = "other"
+            elif not val.replace("_", "").replace("-", "").isalnum():
                 val = "other"
-            clean.append((key, val[:64]))
+            clean.append((key, val[:96] if key == "model" else val[:64]))
         normalized = tuple(clean)
         with self._lock:
             if normalized not in self._series and len(self._series) >= self.max_series:
@@ -124,6 +137,21 @@ class ObservabilityHub:
         if not callable(getattr(logger, "emit", None)) or not isinstance(metrics, MetricsRegistry):
             raise TypeError("ObservabilityHub requires a logger with emit() and MetricsRegistry")
         self.logger, self.metrics = logger, metrics
+        self._model_tracker = None
+
+    @property
+    def models(self):
+        """Lazily created tracker for model identity and evolution scores."""
+        if self._model_tracker is None:
+            from .model_manifest import ModelTracker
+            self._model_tracker = ModelTracker(self.metrics)
+        return self._model_tracker
+
+    def record_model(self, manifest):
+        return self.models.observe(manifest)
+
+    def record_model_scores(self, **scores):
+        return self.models.record_scores(**scores)
 
     def emit(self, **event):
         record = self.logger.emit(**event)

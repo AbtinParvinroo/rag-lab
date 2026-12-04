@@ -1,0 +1,6 @@
+{
+  "package": "rcag",
+  "version": "2.14.0",
+  "license": "LicenseRef-Proprietary",
+  "python_requires": ">=3.10"
+}

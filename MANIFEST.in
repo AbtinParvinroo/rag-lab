@@ -1,0 +1,19 @@
+include README.md
+include License.md
+include VERSION.json
+include RELEASE_MANIFEST.json
+
+recursive-include rcag *.json
+
+# Internal design notes, tests, and pilot artifacts are not part of the
+# distributed source package.
+prune docs
+prune tests
+prune pilot-results
+prune benchmarks
+prune tools
+prune deploy
+prune examples
+
+global-exclude *.py[cod]
+global-exclude __pycache__

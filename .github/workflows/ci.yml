@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[yaml,test]"
+      - name: Bytecode compile
+        run: python -m compileall -q rcag RCAG.py
+      - name: Test
+        run: python -m pytest -q
+
+  docker-gate:
+    name: docker-gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t rcag:ci .
+
+  artifact-validation:
+    name: artifact-validation
+    runs-on: ubuntu-latest
+    needs: [test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e ".[yaml,test]"
+      - name: Validate, compile, and inspect
+        run: |
+          rcag validate-pipeline examples/pipeline.yaml
+          rcag compile examples/pipeline.yaml --output ./build/pipeline.compiled
+          rcag inspect-artifact ./build/pipeline.compiled
+      - name: Export source project
+        run: rcag export-source embedding/tfidf retrieval/hybrid --output ./build/project.zip

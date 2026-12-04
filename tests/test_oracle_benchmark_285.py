@@ -276,10 +276,11 @@ def test_compiled_dag_artifact_emits_structured_vector_batch_json(tmp_path):
     assert len(vectors["vectors"][0]) > 0
 
 
-def test_sdist_manifest_explicitly_includes_current_release_docs():
+def test_sdist_manifest_packages_license_and_readme_only():
     from pathlib import Path
     manifest = Path(__file__).resolve().parents[1] / "MANIFEST.in"
     text = manifest.read_text(encoding="utf-8")
-    for filename in ("RELEASE_NOTES_2.8.5.md", "RUN_PROJECT_285.md", "CAPABILITY_MATRIX_285.md",
-                     "RCAG_2.8.5_REPORT_FA.md", "TEST_REPORT_285.md", "RELEASE_MANIFEST_285.json"):
-        assert f"include {filename}" in text
+    assert "include README.md" in text
+    assert "include License.md" in text
+    assert "prune docs" in text
+    assert "2.8.5" not in text

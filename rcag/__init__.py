@@ -71,5 +71,7 @@ __all__ += ["ClassicMethodPipeline", "ClassicPlan"]
 
 from .observability_metrics import MetricsRegistry, ObservabilityHub, trace_context, current_trace_id, measure
 __all__ += ["MetricsRegistry", "ObservabilityHub", "trace_context", "current_trace_id", "measure"]
+from .model_manifest import ModelManifest, ModelTracker
+__all__ += ["ModelManifest", "ModelTracker"]
 from .execution.job_store import SQLiteJobStore, JobRecord, DurableJobWorker, JobCancelled
 __all__ += ["SQLiteJobStore", "JobRecord", "DurableJobWorker", "JobCancelled"]

@@ -298,7 +298,7 @@ def test_real_dag_exact_quote_verification():
 def test_local_transformers_nli_uses_supplied_model_labels_without_network(monkeypatch):
     import types
     from rcag.nli_adapters import LocalTransformersNLI
-    import torch
+    torch = pytest.importorskip("torch")
     captured=[]
     class Tokenizer:
         def __call__(self,premise,hypothesis,**kwargs):
