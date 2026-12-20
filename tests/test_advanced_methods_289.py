@@ -18,7 +18,7 @@ def context(**kwargs):
 
 def test_catalog_contains_all_new_methods_with_real_processors():
     catalog = standard_catalog()
-    assert len(catalog.methods()) == 76
+    assert len(catalog.methods()) == 86
     assert {(x.stage_type, x.method) for x in catalog.methods()} == set(BUILTIN_PROCESSORS)
     for key in [
         ("chunking", "sentence-aware"), ("chunking", "markdown-sections"),
@@ -215,7 +215,7 @@ def test_contextualized_embedding_uses_embedding_text_but_keeps_source_text():
 
 def test_catalog_has_all_processors_and_declares_limitations():
     catalog = standard_catalog()
-    assert len(catalog.methods()) == 76
+    assert len(catalog.methods()) == 86
     semantic = catalog.get(("chunking", "semantic-boundary"))
     assert "requires_injected_embedder" in semantic.capabilities
     heuristic = catalog.get(("verification", "lexical-support-heuristic"))

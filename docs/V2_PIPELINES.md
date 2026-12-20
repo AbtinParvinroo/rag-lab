@@ -69,3 +69,32 @@ original Python exceptions in-process and is not JSON serialized.
 ## Transport and payload ownership (2.8.3)
 
 The DAG runtime now publishes each output through a `TransferEnvelope` and validates it at the consuming port. Configure `pipeline.config.transport` to select `in_process`, `json`, `artifact`, or `auto`. In-process values are shared by reference and should be treated as immutable; serialized modes enforce a safe allow-list and reject unsupported custom objects rather than silently falling back. See [INTERSTAGE_TRANSPORT.md](INTERSTAGE_TRANSPORT.md).
+
+## Media and tabular data contracts (2.15.0)
+
+Typed IO now covers all supported data classes, not only text:
+
+- `ImageBatch` (validated `ImageRecord` with content-sniffed MIME and parsed
+  width/height for PNG, JPEG, GIF, BMP and WebP),
+- `BlobBatch` (content-addressed `BlobRecord` with sniffed MIME and SHA-256),
+- `TableBatch` (rectangular typed cells with inferred `int`/`float`/`bool`/`str`/`null` columns),
+- plus existing `DocumentBatch`, `ChunkBatch`, `VectorBatch`, `RetrievalBatch` and generation contracts.
+
+Media ingestion and bridges compose with the same typed ports:
+
+| Stage / method | Inputs | Outputs | Optional dependency |
+|---|---|---|---|
+| ingestion/image-files | path:Text | images:ImageBatch | none |
+| ingestion/blob-files | path:Text | blobs:BlobBatch | none |
+| ingestion/table-files | path:Text | tables:TableBatch | none |
+| parsing/blob-text | blobs:BlobBatch | documents:DocumentBatch | none |
+| parsing/image-ocr | images:ImageBatch | documents:DocumentBatch | `pytesseract` + Pillow |
+| transform/table-to-documents | tables:TableBatch | documents:DocumentBatch | none |
+| embedding/image-clip | images:ImageBatch | vectors:VectorBatch | `sentence-transformers` + Pillow |
+
+File ingress uses bounded reads, rejects symlinked entries inside input
+directories, and fails on malformed headers, invalid UTF-8 tables, ragged rows
+or empty inputs. Optional-dependency stages are rejected at compile time unless
+the dependency is discoverable, and their runtime failures are explicit stage
+errors. Table-to-document output rows are citation-ready documents that feed the
+existing cleaning, chunking, embedding, retrieval and generation stages.

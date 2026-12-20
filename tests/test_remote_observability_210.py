@@ -73,7 +73,7 @@ def test_builtin_dispatch_is_thin_and_implementations_are_stage_local():
                                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
     assert implementation_functions == []
     catalog = standard_catalog()
-    assert len(catalog.methods()) == 76
+    assert len(catalog.methods()) == 86
     for spec in catalog.methods():
         assert spec.processor is not None
         expected_prefix = f"rcag.stages.{spec.stage_type}.processors"

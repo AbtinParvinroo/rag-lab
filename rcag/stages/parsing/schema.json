@@ -62,6 +62,70 @@
           "latency"
         ]
       }
+    },
+    "blob-text": {
+      "inputs": {
+        "blobs": "BlobBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {
+        "encoding": "str"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "text_decoding",
+          "provenance",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "text",
+          "blob"
+        ],
+        "quality_metrics": [
+          "parse_success",
+          "content_preservation",
+          "latency"
+        ]
+      }
+    },
+    "image-ocr": {
+      "inputs": {
+        "images": "ImageBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {
+        "lang": "str"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": "pytesseract",
+      "metadata": {
+        "capabilities": [
+          "ocr",
+          "image_to_text",
+          "provenance"
+        ],
+        "complexity_class": "model_dependent",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "image",
+          "text"
+        ],
+        "quality_metrics": [
+          "ocr_accuracy",
+          "coverage",
+          "latency"
+        ]
+      }
     }
   }
 }

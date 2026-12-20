@@ -1,5 +1,7 @@
 """Typed stage IO contracts. Payloads are shared by implementations, not algorithm-specific."""
 from __future__ import annotations
+import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
 from ..core import Chunk, ConfigurationError, Document, RetrievedChunk, ComponentError
@@ -111,6 +113,119 @@ class GenerationOutput:
             raise ConfigurationError("GenerationOutput.text must be a string.")
         if not isinstance(self.usage, dict):
             raise ConfigurationError("GenerationOutput.usage must be a mapping.")
+
+
+_IMAGE_MIME_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/bmp", "image/webp"})
+_MIME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}$")
+
+
+@dataclass(frozen=True)
+class ImageRecord:
+    """One immutable image payload with validated media identity and dimensions."""
+    image_id: str
+    doc_id: str
+    source: str
+    data: bytes
+    mime: str
+    width: int
+    height: int
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if any(not isinstance(value, str) or not value.strip() for value in (self.image_id, self.doc_id, self.source)):
+            raise ConfigurationError("ImageRecord requires non-empty image_id, doc_id and source strings.")
+        if not isinstance(self.data, bytes) or not self.data:
+            raise ConfigurationError("ImageRecord.data must be non-empty bytes.")
+        if self.mime not in _IMAGE_MIME_TYPES:
+            raise ConfigurationError(f"ImageRecord.mime must be one of {sorted(_IMAGE_MIME_TYPES)}.")
+        if type(self.width) is not int or self.width < 1 or type(self.height) is not int or self.height < 1:
+            raise ConfigurationError("ImageRecord width and height must be positive integers.")
+        if not isinstance(self.metadata, dict):
+            raise ConfigurationError("ImageRecord metadata must be a mapping.")
+
+
+@dataclass(frozen=True)
+class ImageBatch:
+    images: tuple[ImageRecord, ...]
+
+    def __post_init__(self):
+        if not isinstance(self.images, (tuple, list)) or not all(isinstance(item, ImageRecord) for item in self.images):
+            raise ConfigurationError("ImageBatch.images must contain only ImageRecord objects.")
+        items = tuple(self.images)
+        if len({item.image_id for item in items}) != len(items):
+            raise ConfigurationError("ImageBatch image_id values must be unique.")
+        object.__setattr__(self, "images", items)
+
+
+@dataclass(frozen=True)
+class BlobRecord:
+    """One immutable binary payload (any media type) with provenance and filename."""
+    blob_id: str
+    source: str
+    filename: str
+    mime: str
+    data: bytes
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if any(not isinstance(value, str) or not value.strip() for value in (self.blob_id, self.source, self.filename)):
+            raise ConfigurationError("BlobRecord requires non-empty blob_id, source and filename strings.")
+        if not isinstance(self.data, bytes) or not self.data:
+            raise ConfigurationError("BlobRecord.data must be non-empty bytes.")
+        if not isinstance(self.mime, str) or not _MIME_PATTERN.match(self.mime):
+            raise ConfigurationError("BlobRecord.mime must be a lower-case 'type/subtype' media type.")
+        if not isinstance(self.metadata, dict):
+            raise ConfigurationError("BlobRecord metadata must be a mapping.")
+
+
+@dataclass(frozen=True)
+class BlobBatch:
+    blobs: tuple[BlobRecord, ...]
+
+    def __post_init__(self):
+        if not isinstance(self.blobs, (tuple, list)) or not all(isinstance(item, BlobRecord) for item in self.blobs):
+            raise ConfigurationError("BlobBatch.blobs must contain only BlobRecord objects.")
+        items = tuple(self.blobs)
+        if len({item.blob_id for item in items}) != len(items):
+            raise ConfigurationError("BlobBatch blob_id values must be unique.")
+        object.__setattr__(self, "blobs", items)
+
+
+@dataclass(frozen=True)
+class TableBatch:
+    """A schema-bearing rectangular table of JSON-scalar cells (numeric, text, boolean, null)."""
+    columns: tuple[str, ...]
+    rows: tuple[tuple[Any, ...], ...]
+    source: str = ""
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if not isinstance(self.columns, (tuple, list)):
+            raise ConfigurationError("TableBatch.columns must be a sequence of column names.")
+        columns = tuple(self.columns)
+        if not columns or any(not isinstance(name, str) or not name.strip() for name in columns):
+            raise ConfigurationError("TableBatch.columns must contain non-empty strings.")
+        if len(set(columns)) != len(columns):
+            raise ConfigurationError("TableBatch column names must be unique.")
+        if not isinstance(self.source, str):
+            raise ConfigurationError("TableBatch.source must be a string.")
+        if not isinstance(self.metadata, dict):
+            raise ConfigurationError("TableBatch.metadata must be a mapping.")
+        if not isinstance(self.rows, (tuple, list)):
+            raise ConfigurationError("TableBatch.rows must be a sequence of row sequences.")
+        normalized = []
+        width = len(columns)
+        for index, row in enumerate(self.rows):
+            if not isinstance(row, (tuple, list)) or len(row) != width:
+                raise ConfigurationError(f"TableBatch row {index} must have {width} cells matching columns.")
+            for cell in row:
+                if cell is not None and type(cell) not in (str, int, float, bool):
+                    raise ConfigurationError(f"TableBatch row {index} contains unsupported cell type {type(cell).__name__}.")
+                if type(cell) is float and not math.isfinite(cell):
+                    raise ConfigurationError(f"TableBatch row {index} contains a non-finite number.")
+            normalized.append(tuple(row))
+        object.__setattr__(self, "columns", columns)
+        object.__setattr__(self, "rows", tuple(normalized))
 
 
 def validate_stage_input(value: Any, expected_type: type, stage_id: str) -> None:

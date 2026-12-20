@@ -36,3 +36,57 @@ _component_default_parsers_impl = _make_component_adapter('default-parsers', 'pa
 def _component_default_parsers(ports, config, ctx):
     """Stage-local wrapper around the trusted default-parsers component adapter."""
     return _component_default_parsers_impl(ports, config, ctx)
+
+
+def _blob_text(ports, config, ctx):
+    """Decode text-like binary blobs into documents using a strict encoding."""
+    from rcag.core import Document
+    from rcag.contracts.stage_io import DocumentBatch
+    encoding = config.get("encoding", "utf-8")
+    if not isinstance(encoding, str) or not encoding.strip():
+        raise ConfigurationError("blob-text encoding must be a non-empty codec name")
+    documents = []
+    for blob in ports["blobs"].blobs:
+        try:
+            text = blob.data.decode(encoding)
+        except (LookupError, UnicodeDecodeError) as exc:
+            raise ComponentError(f"Blob '{blob.filename}' cannot be decoded as {encoding}: {type(exc).__name__}.") from exc
+        if not text.strip():
+            continue
+        documents.append(Document(blob.blob_id, text, blob.source, {
+            **blob.metadata, "blob_id": blob.blob_id, "filename": blob.filename,
+            "mime": blob.mime, "parsed_from": "blob", "encoding": encoding,
+        }))
+    return {"documents": DocumentBatch(tuple(documents))}
+
+
+def _image_ocr(ports, config, ctx):
+    """Extract text from image batches with Tesseract OCR (optional dependency)."""
+    import io
+    from rcag.core import Document
+    from rcag.contracts.stage_io import DocumentBatch
+    documents = []
+    if not ports["images"].images:
+        return {"documents": DocumentBatch(())}
+    try:
+        import pytesseract
+        from PIL import Image
+    except ImportError as exc:
+        raise ComponentError("image-ocr requires the optional 'pytesseract' and Pillow dependencies.") from exc
+    lang = config.get("lang", "eng")
+    if not isinstance(lang, str) or not lang.strip():
+        raise ConfigurationError("image-ocr lang must be a non-empty Tesseract language code")
+    for image in ports["images"].images:
+        try:
+            with Image.open(io.BytesIO(image.data)) as handle:
+                text = pytesseract.image_to_string(handle, lang=lang) or ""
+        except Exception as exc:
+            raise ComponentError(f"OCR failed for '{image.source}': {type(exc).__name__}.") from exc
+        if not text.strip():
+            continue
+        documents.append(Document(image.doc_id, text.strip(), image.source, {
+            **image.metadata, "image_id": image.image_id, "width": image.width,
+            "height": image.height, "mime": image.mime, "ocr": True,
+            "ocr_lang": lang, "parsed_from": "image",
+        }))
+    return {"documents": DocumentBatch(tuple(documents))}

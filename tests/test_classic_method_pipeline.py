@@ -10,7 +10,7 @@ from rcag.stage_catalog import standard_catalog
 
 def test_classic_catalog_exposes_all_existing_methods_plus_typed_input_adapters():
     catalog = standard_catalog()
-    assert len(catalog.methods()) == 76
+    assert len(catalog.methods()) == 86
     for method in (
         "input/typed-evidence", "input/typed-context", "input/typed-agent-result",
         "input/typed-document-batch", "input/typed-chunk-batch",
@@ -67,7 +67,7 @@ def test_classic_method_catalog_entries_compile_to_typed_pipelines(monkeypatch):
     real_find_spec = importlib.util.find_spec
 
     def fixture_find_spec(name, *args, **kwargs):
-        if name in {"sentence_transformers", "tiktoken"}:
+        if name in {"sentence_transformers", "tiktoken", "pytesseract"}:
             return object()
         return real_find_spec(name, *args, **kwargs)
 

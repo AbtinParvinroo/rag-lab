@@ -40,7 +40,7 @@ The receiver verifies the execution ID, expected source port, contract fingerpri
 
 ## Serialization safety
 
-`SafeJSONCodec` supports primitives, string-keyed dictionaries, lists/tuples, and an explicit allow-list of RCAG dataclasses. It rejects arbitrary objects, non-finite floats, cyclic references, non-string mapping keys, unknown type tags, excessive nesting, and excessive item counts. It never calls `pickle`, `eval`, or dynamic imports from the wire payload.
+`SafeJSONCodec` supports primitives, string-keyed dictionaries, lists/tuples, and an explicit allow-list of RCAG dataclasses. It rejects arbitrary objects, non-finite floats, cyclic references, non-string mapping keys, unknown type tags, excessive nesting, and excessive item counts. It never calls `pickle`, `eval`, or dynamic imports from the wire payload. Since 2.15.0, `bytes` values (used by `ImageBatch` and `BlobBatch` records) are encoded as a strictly validated `{"__rcag_wire_type__": "bytes", "b64": ...}` tag and decoded only after allow-list and payload-size checks; binary data is never interpreted as Python objects.
 
 Custom Python processors may continue to use `in_process`. To cross a JSON/artifact boundary, their values must be mapped to a supported RCAG contract or a JSON-shaped `JsonObject`/`Text` contract. The runtime intentionally does not infer a serialization format for unknown custom classes.
 

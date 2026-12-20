@@ -31,6 +31,15 @@ def _contextualized_embedding(ports, config, ctx):
     return {"vectors": embed_contextualized_chunks(ports["chunks"].chunks, embedder)}
 
 
+def _image_clip(ports, config, ctx):
+    """Embed image batches with a CLIP model (optional sentence-transformers)."""
+    from rcag.stages.embedding.media import embed_images_clip
+    return {"vectors": embed_images_clip(
+        ports["images"], model_name=config.get("model_name", "clip-ViT-B-32"),
+        batch_size=config.get("batch_size", 16),
+    )}
+
+
 from rcag.stages.component_adapters import make_component_adapter as _make_component_adapter
 
 

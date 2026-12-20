@@ -65,6 +65,22 @@ _EXPORT_ALIASES = {
 }
 _EXPORT_REVERSE = {value: key for key, value in _EXPORT_ALIASES.items()}
 
+# The Oracle and its scoring data are proprietary and never leave the internal
+# package through a customer source export.
+_PROPRIETARY_EXPORT_PREFIXES = ("oracle",)
+
+
+def _is_proprietary_export_path(relative: str) -> bool:
+    """Return True for internal Oracle source or policy files."""
+    parts = Path(relative).parts
+    if not parts or parts[0] != "rcag":
+        return False
+    for part in parts[1:]:
+        stem = part.rsplit(".", 1)[0]
+        if any(stem.startswith(prefix) for prefix in _PROPRIETARY_EXPORT_PREFIXES):
+            return True
+    return False
+
 
 def _module_path(module: str, source_root: Path) -> Path | None:
     # Source exports retain legacy flat import paths while embedding the new
@@ -439,7 +455,7 @@ version = "{_export_version}"
 description = "Editable RCAG source export for selected trusted stage methods"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {{ text = "MIT" }}
+license = {{ text = "LicenseRef-Proprietary" }}
 dependencies = []
 
 [project.optional-dependencies]
@@ -451,16 +467,22 @@ qdrant = ["qdrant-client>=1.10"]
 documents = ["pypdf>=4.2", "python-docx>=1.1", "beautifulsoup4>=4.12"]
 redis = ["redis>=5.0"]
 yaml = ["PyYAML>=6.0"]
+ocr = ["pytesseract>=0.3.10", "Pillow>=10.0"]
+image = ["sentence-transformers>=2.7", "Pillow>=10.0"]
 test = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 include = ["rcag*"]
 
 [tool.setuptools.package-data]
-rcag = ["contracts/*.json", "oracle_constraints.json", "stages/*/schema.json"]
+rcag = ["contracts/*.json", "stages/*/schema.json"]
 '''.encode("utf-8")
     files["requirements.txt"] = b"# Base source project has no mandatory third-party runtime dependencies.\n# Install the editable project with: python -m pip install .\n# Optional dependency groups are declared in pyproject.toml.\n"
-    files["requirements-optional.txt"] = b"# Install only the groups required by selected methods.\n# pip install '.[neural]' '.[rerank]' '.[tokenizer]' '.[faiss]' '.[qdrant]' '.[documents]' '.[redis]' '.[yaml]'\n"
+    files["requirements-optional.txt"] = b"# Install only the groups required by selected methods.\n# pip install '.[neural]' '.[rerank]' '.[tokenizer]' '.[faiss]' '.[qdrant]' '.[documents]' '.[redis]' '.[yaml]' '.[ocr]' '.[image]'\n"
+    license_path = source_root / "License.md"
+    if not license_path.is_file():
+        raise ConfigurationError("An intact RCAG source tree requires License.md for export")
+    files["License.md"] = license_path.read_bytes()
     if selected_stages:
         files["tests/test_export_contracts.py"] = ('''from wiring import STAGE_METHOD_IDS
 from rcag.stage_catalog import standard_catalog
@@ -476,6 +498,7 @@ def test_selected_methods_have_valid_declared_io():
         assert all(contract.kind for contract in spec.inputs.values())
         assert all(contract.kind for contract in spec.outputs.values())
 ''').encode("utf-8")
+    files = {name: payload for name, payload in files.items() if not _is_proprietary_export_path(name)}
     files["export_manifest.json"] = (json.dumps({
         "schema_version": "1", "package_version": _export_version,
         "selected_methods": requested + sorted(custom_sources or {}),

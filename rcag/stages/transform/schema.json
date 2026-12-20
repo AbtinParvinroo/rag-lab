@@ -59,6 +59,35 @@
           "latency"
         ]
       }
+    },
+    "table-to-documents": {
+      "inputs": {
+        "tables": "TableBatch"
+      },
+      "outputs": {
+        "documents": "DocumentBatch"
+      },
+      "config": {},
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "table_serialization",
+          "provenance",
+          "deterministic"
+        ],
+        "complexity_class": "O(rows*columns)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "table",
+          "text"
+        ],
+        "quality_metrics": [
+          "content_preservation",
+          "latency"
+        ]
+      }
     }
   }
 }

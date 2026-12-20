@@ -12,3 +12,9 @@ def _normalize(ports, config, ctx):
 
 def _prefix(ports, config, ctx):
     return {"value": config.get("prefix", "") + ports["text"]}
+
+
+def _table_documents(ports, config, ctx):
+    """Render each validated table row as a self-describing text document."""
+    from rcag.stages.transform.tables import table_to_documents
+    return {"documents": table_to_documents(ports["tables"])}

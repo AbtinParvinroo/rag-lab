@@ -33,6 +33,9 @@ _SOURCE_BY_KIND = {
     "RetrievalBatch": ("typed-retrieval-batch", "value"),
     "GenerationInput": ("typed-generation-input", "value"),
     "GenerationOutput": ("typed-generation-output", "value"),
+    "ImageBatch": ("typed-image-batch", "value"),
+    "BlobBatch": ("typed-blob-batch", "value"),
+    "TableBatch": ("typed-table-batch", "value"),
 }
 
 

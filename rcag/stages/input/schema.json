@@ -399,6 +399,99 @@
           "latency"
         ]
       }
+    },
+    "typed-image-batch": {
+      "inputs": {},
+      "outputs": {
+        "value": "ImageBatch"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "image",
+          "media"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-blob-batch": {
+      "inputs": {},
+      "outputs": {
+        "value": "BlobBatch"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "binary",
+          "blob"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
+    },
+    "typed-table-batch": {
+      "inputs": {},
+      "outputs": {
+        "value": "TableBatch"
+      },
+      "config": {
+        "key": "str"
+      },
+      "required": [
+        "key"
+      ],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "explicit_external_input",
+          "typed_input",
+          "deterministic"
+        ],
+        "complexity_class": "O(1)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "table",
+          "numeric"
+        ],
+        "quality_metrics": [
+          "contract_compliance",
+          "latency"
+        ]
+      }
     }
   }
 }

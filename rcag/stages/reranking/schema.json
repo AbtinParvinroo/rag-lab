@@ -46,7 +46,9 @@
         "evidence": "Evidence"
       },
       "config": {
-        "query_weight": "float"
+        "query_weight": "float",
+        "k1": "float",
+        "b": "float"
       },
       "required": [],
       "concurrent": true,
@@ -55,7 +57,8 @@
         "capabilities": [
           "lexical_reranking",
           "deterministic",
-          "local"
+          "local",
+          "bm25"
         ],
         "complexity_class": "O(k·q)",
         "cost_model": "local_compute",

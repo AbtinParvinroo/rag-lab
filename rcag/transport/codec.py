@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import fields, is_dataclass
 from functools import lru_cache
+import base64
 import json
 import math
 from typing import Any
@@ -35,6 +36,7 @@ def _allowed_types() -> dict[str, type]:
     from ..contracts.stage_io import (
         StageContext, StageInput, StageOutput, DocumentBatch, ChunkBatch,
         VectorBatch, QueryInput, RetrievalBatch, GenerationInput, GenerationOutput,
+        ImageRecord, ImageBatch, BlobRecord, BlobBatch, TableBatch,
     )
     from ..index_handles import IndexHandle
     from ..agent import AgentAction, AgentObservation, AgentResult
@@ -42,8 +44,8 @@ def _allowed_types() -> dict[str, type]:
     classes = (
         Document, Chunk, RetrievedChunk, StageContext, StageInput, StageOutput,
         DocumentBatch, ChunkBatch, VectorBatch, QueryInput, RetrievalBatch,
-        GenerationInput, GenerationOutput, IndexHandle, AgentAction,
-        AgentObservation, AgentResult,
+        GenerationInput, GenerationOutput, ImageRecord, ImageBatch, BlobRecord,
+        BlobBatch, TableBatch, IndexHandle, AgentAction, AgentObservation, AgentResult,
     )
     return {f"{cls.__module__}.{cls.__qualname__}": cls for cls in classes}
 
@@ -99,6 +101,10 @@ class SafeJSONCodec:
             if not math.isfinite(value):
                 raise ComponentError("Non-finite floats are not allowed in stage transfer")
             return value
+        if type(value) is bytes:
+            # Binary payloads (images, blobs) cross the JSON boundary as tagged
+            # base64 so the same allow-list and limits govern every media type.
+            return {_TAG: "bytes", "b64": base64.b64encode(value).decode("ascii")}
         if isinstance(value, (list, tuple, dict)) or is_dataclass(value) and not isinstance(value, type):
             identity = id(value)
             if identity in seen:
@@ -136,6 +142,14 @@ class SafeJSONCodec:
             return value
         if not isinstance(value, dict):
             raise ComponentError("Malformed encoded stage payload value")
+        if set(value) == {_TAG, "b64"} and value[_TAG] == "bytes":
+            encoded = value["b64"]
+            if not isinstance(encoded, str):
+                raise ComponentError("Malformed encoded binary payload")
+            try:
+                return base64.b64decode(encoded.encode("ascii"), validate=True)
+            except (ValueError, UnicodeEncodeError) as exc:
+                raise ComponentError("Malformed base64 stage payload") from exc
         if set(value) == {_TAG, "items"} and value[_TAG] in {"list", "tuple", "dict"}:
             kind, items = value[_TAG], value["items"]
             if not isinstance(items, list):

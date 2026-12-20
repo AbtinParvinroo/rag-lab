@@ -17,7 +17,8 @@ class TfidfEmbedder:
 
     @staticmethod
     def _tokens(text: str):
-        return re.findall(r"\w+", text.casefold(), flags=re.UNICODE)
+        from rcag.stages.retrieval.textnorm import tokenize
+        return tokenize(text)
 
     def fit(self, texts):
         documents = [self._tokens(text) for text in texts]

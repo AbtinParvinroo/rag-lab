@@ -15,12 +15,7 @@ from pathlib import Path
 from collections import Counter
 
 from rcag.core import ComponentError, RetrievedChunk
-
-_TOKEN_RE = re.compile(r"\w+", flags=re.UNICODE)
-
-
-def tokenize(text: str) -> list[str]:
-    return _TOKEN_RE.findall(text.casefold())
+from rcag.stages.retrieval.textnorm import tokenize  # noqa: F401  (re-exported for callers)
 
 
 class BM25Index:

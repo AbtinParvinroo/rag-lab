@@ -627,6 +627,40 @@
       ]
     }
   },
+  "embedding/image-clip": {
+    "inputs": {
+      "images": "ImageBatch"
+    },
+    "outputs": {
+      "vectors": "VectorBatch"
+    },
+    "config": {
+      "model_name": "str",
+      "batch_size": "int"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": "sentence_transformers",
+    "metadata": {
+      "capabilities": [
+        "image_embedding",
+        "multimodal",
+        "neural_model",
+        "local_model"
+      ],
+      "complexity_class": "model_dependent",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "image",
+        "vectors"
+      ],
+      "quality_metrics": [
+        "retrieval_quality",
+        "latency",
+        "memory"
+      ]
+    }
+  },
   "embedding/openai-compatible": {
     "inputs": {
       "chunks": "ChunkBatch"
@@ -1107,6 +1141,77 @@
       ]
     }
   },
+  "ingestion/blob-files": {
+    "inputs": {
+      "path": "Text"
+    },
+    "outputs": {
+      "blobs": "BlobBatch"
+    },
+    "config": {
+      "max_file_bytes": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "bounded_read",
+        "content_sniffing",
+        "sha256",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "binary",
+        "blob"
+      ],
+      "quality_metrics": [
+        "parse_success",
+        "integrity",
+        "latency"
+      ]
+    }
+  },
+  "ingestion/image-files": {
+    "inputs": {
+      "path": "Text"
+    },
+    "outputs": {
+      "images": "ImageBatch"
+    },
+    "config": {
+      "max_file_bytes": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "bounded_read",
+        "content_sniffing",
+        "header_dimensions",
+        "sha256",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "image",
+        "png",
+        "jpeg",
+        "gif",
+        "bmp",
+        "webp"
+      ],
+      "quality_metrics": [
+        "parse_success",
+        "media_integrity",
+        "latency"
+      ]
+    }
+  },
   "ingestion/local-files": {
     "inputs": {
       "path": "Text"
@@ -1139,6 +1244,44 @@
       "quality_metrics": [
         "document_coverage",
         "parse_success",
+        "latency"
+      ]
+    }
+  },
+  "ingestion/table-files": {
+    "inputs": {
+      "path": "Text"
+    },
+    "outputs": {
+      "tables": "TableBatch"
+    },
+    "config": {
+      "max_file_bytes": "int",
+      "delimiter": "str",
+      "has_header": "bool",
+      "max_rows": "int"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "bounded_read",
+        "type_inference",
+        "schema_detection",
+        "local"
+      ],
+      "complexity_class": "O(rows*columns)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "table",
+        "csv",
+        "tsv",
+        "numeric"
+      ],
+      "quality_metrics": [
+        "parse_success",
+        "type_inference_accuracy",
         "latency"
       ]
     }
@@ -1290,6 +1433,37 @@
       "data_kinds": [
         "text",
         "agent"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-blob-batch": {
+    "inputs": {},
+    "outputs": {
+      "value": "BlobBatch"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "binary",
+        "blob"
       ],
       "quality_metrics": [
         "contract_compliance",
@@ -1480,6 +1654,37 @@
       ]
     }
   },
+  "input/typed-image-batch": {
+    "inputs": {},
+    "outputs": {
+      "value": "ImageBatch"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "image",
+        "media"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
   "input/typed-retrieval-batch": {
     "inputs": {},
     "outputs": {
@@ -1504,6 +1709,37 @@
       "data_kinds": [
         "text",
         "retrieval"
+      ],
+      "quality_metrics": [
+        "contract_compliance",
+        "latency"
+      ]
+    }
+  },
+  "input/typed-table-batch": {
+    "inputs": {},
+    "outputs": {
+      "value": "TableBatch"
+    },
+    "config": {
+      "key": "str"
+    },
+    "required": [
+      "key"
+    ],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "explicit_external_input",
+        "typed_input",
+        "deterministic"
+      ],
+      "complexity_class": "O(1)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "table",
+        "numeric"
       ],
       "quality_metrics": [
         "contract_compliance",
@@ -1689,6 +1925,38 @@
       ]
     }
   },
+  "parsing/blob-text": {
+    "inputs": {
+      "blobs": "BlobBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {
+      "encoding": "str"
+    },
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "text_decoding",
+        "provenance",
+        "local"
+      ],
+      "complexity_class": "O(n)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "text",
+        "blob"
+      ],
+      "quality_metrics": [
+        "parse_success",
+        "content_preservation",
+        "latency"
+      ]
+    }
+  },
   "parsing/default": {
     "inputs": {
       "documents": "DocumentBatch"
@@ -1717,6 +1985,38 @@
       "quality_metrics": [
         "parse_success",
         "structure_preservation",
+        "latency"
+      ]
+    }
+  },
+  "parsing/image-ocr": {
+    "inputs": {
+      "images": "ImageBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {
+      "lang": "str"
+    },
+    "required": [],
+    "concurrent": false,
+    "optional_dependency": "pytesseract",
+    "metadata": {
+      "capabilities": [
+        "ocr",
+        "image_to_text",
+        "provenance"
+      ],
+      "complexity_class": "model_dependent",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "image",
+        "text"
+      ],
+      "quality_metrics": [
+        "ocr_accuracy",
+        "coverage",
         "latency"
       ]
     }
@@ -1948,7 +2248,9 @@
       "evidence": "Evidence"
     },
     "config": {
-      "query_weight": "float"
+      "query_weight": "float",
+      "k1": "float",
+      "b": "float"
     },
     "required": [],
     "concurrent": true,
@@ -1957,7 +2259,8 @@
       "capabilities": [
         "lexical_reranking",
         "deterministic",
-        "local"
+        "local",
+        "bm25"
       ],
       "complexity_class": "O(k·q)",
       "cost_model": "local_compute",
@@ -2277,6 +2580,35 @@
       "complexity_class": "O(n)",
       "cost_model": "local_compute",
       "data_kinds": [
+        "text"
+      ],
+      "quality_metrics": [
+        "content_preservation",
+        "latency"
+      ]
+    }
+  },
+  "transform/table-to-documents": {
+    "inputs": {
+      "tables": "TableBatch"
+    },
+    "outputs": {
+      "documents": "DocumentBatch"
+    },
+    "config": {},
+    "required": [],
+    "concurrent": true,
+    "optional_dependency": null,
+    "metadata": {
+      "capabilities": [
+        "table_serialization",
+        "provenance",
+        "deterministic"
+      ],
+      "complexity_class": "O(rows*columns)",
+      "cost_model": "local_compute",
+      "data_kinds": [
+        "table",
         "text"
       ],
       "quality_metrics": [

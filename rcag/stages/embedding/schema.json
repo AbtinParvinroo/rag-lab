@@ -168,6 +168,40 @@
           "memory"
         ]
       }
+    },
+    "image-clip": {
+      "inputs": {
+        "images": "ImageBatch"
+      },
+      "outputs": {
+        "vectors": "VectorBatch"
+      },
+      "config": {
+        "model_name": "str",
+        "batch_size": "int"
+      },
+      "required": [],
+      "concurrent": false,
+      "optional_dependency": "sentence_transformers",
+      "metadata": {
+        "capabilities": [
+          "image_embedding",
+          "multimodal",
+          "neural_model",
+          "local_model"
+        ],
+        "complexity_class": "model_dependent",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "image",
+          "vectors"
+        ],
+        "quality_metrics": [
+          "retrieval_quality",
+          "latency",
+          "memory"
+        ]
+      }
     }
   }
 }

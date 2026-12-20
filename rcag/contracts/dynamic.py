@@ -71,7 +71,8 @@ class PortContract:
     def __post_init__(self):
         if self.kind not in ("Text", "Evidence", "Context", "AgentResult", "JsonObject", "Any",
                              "DocumentBatch", "ChunkBatch", "VectorBatch", "IndexHandle", "QueryInput",
-                             "RetrievalBatch", "GenerationInput", "GenerationOutput"):
+                             "RetrievalBatch", "GenerationInput", "GenerationOutput",
+                             "ImageBatch", "BlobBatch", "TableBatch"):
             raise ConfigurationError(f"Unknown port contract '{self.kind}'")
         if not isinstance(self.version, str) or not self.version.strip():
             raise ConfigurationError("Contract version is required")
@@ -86,7 +87,8 @@ class PortContract:
         from ..index_handles import IndexHandle
         from ..agent import AgentResult
         from .stage_io import (DocumentBatch, ChunkBatch, VectorBatch,
-                QueryInput, RetrievalBatch, GenerationInput, GenerationOutput)
+                QueryInput, RetrievalBatch, GenerationInput, GenerationOutput,
+                ImageBatch, BlobBatch, TableBatch)
         valid = {
             "Text": lambda: isinstance(value, str),
             "Evidence": lambda: isinstance(value, (list, tuple)) and all(isinstance(v, RetrievedChunk) for v in value),
@@ -101,6 +103,9 @@ class PortContract:
             "RetrievalBatch": lambda: isinstance(value, RetrievalBatch),
             "GenerationInput": lambda: isinstance(value, GenerationInput),
             "GenerationOutput": lambda: isinstance(value, GenerationOutput),
+            "ImageBatch": lambda: isinstance(value, ImageBatch),
+            "BlobBatch": lambda: isinstance(value, BlobBatch),
+            "TableBatch": lambda: isinstance(value, TableBatch),
             "Any": lambda: True,
         }[self.kind]()
         if not valid:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rcag"
-version = "2.14.0"
+version = "2.15.0"
 description = "Contract-driven RAG pipeline compiler with configurable HTTP stage execution"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -32,6 +32,8 @@ tokenizer = ["tiktoken>=0.7"]
 nli = ["transformers>=4.40", "torch>=2.1"]
 test = ["pytest>=8"]
 redis = ["redis>=5.0"]
+ocr = ["pytesseract>=0.3.10", "Pillow>=10.0"]
+image = ["sentence-transformers>=2.7", "Pillow>=10.0"]
 
 [project.scripts]
 rcag = "rcag.cli:main"

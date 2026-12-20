@@ -37,6 +37,115 @@
           "latency"
         ]
       }
+    },
+    "image-files": {
+      "inputs": {
+        "path": "Text"
+      },
+      "outputs": {
+        "images": "ImageBatch"
+      },
+      "config": {
+        "max_file_bytes": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "bounded_read",
+          "content_sniffing",
+          "header_dimensions",
+          "sha256",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "image",
+          "png",
+          "jpeg",
+          "gif",
+          "bmp",
+          "webp"
+        ],
+        "quality_metrics": [
+          "parse_success",
+          "media_integrity",
+          "latency"
+        ]
+      }
+    },
+    "blob-files": {
+      "inputs": {
+        "path": "Text"
+      },
+      "outputs": {
+        "blobs": "BlobBatch"
+      },
+      "config": {
+        "max_file_bytes": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "bounded_read",
+          "content_sniffing",
+          "sha256",
+          "local"
+        ],
+        "complexity_class": "O(n)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "binary",
+          "blob"
+        ],
+        "quality_metrics": [
+          "parse_success",
+          "integrity",
+          "latency"
+        ]
+      }
+    },
+    "table-files": {
+      "inputs": {
+        "path": "Text"
+      },
+      "outputs": {
+        "tables": "TableBatch"
+      },
+      "config": {
+        "max_file_bytes": "int",
+        "delimiter": "str",
+        "has_header": "bool",
+        "max_rows": "int"
+      },
+      "required": [],
+      "concurrent": true,
+      "optional_dependency": null,
+      "metadata": {
+        "capabilities": [
+          "bounded_read",
+          "type_inference",
+          "schema_detection",
+          "local"
+        ],
+        "complexity_class": "O(rows*columns)",
+        "cost_model": "local_compute",
+        "data_kinds": [
+          "table",
+          "csv",
+          "tsv",
+          "numeric"
+        ],
+        "quality_metrics": [
+          "parse_success",
+          "type_inference_accuracy",
+          "latency"
+        ]
+      }
     }
   }
 }

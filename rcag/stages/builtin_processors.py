@@ -5,8 +5,8 @@ This module only composes the trusted dispatch table and preserves legacy import
 """
 from __future__ import annotations
 from rcag.stages.component_adapters import make_component_adapter as _make_component_adapter
-from rcag.stages.ingestion.processors import _component_local_files
-from rcag.stages.parsing.processors import _component_default_parsers
+from rcag.stages.ingestion.processors import _component_local_files, _image_files, _blob_files, _table_files
+from rcag.stages.parsing.processors import _component_default_parsers, _blob_text, _image_ocr
 from rcag.stages.cleaning.processors import _component_text_cleaner
 from rcag.stages.metadata_enrichment.processors import _component_source_metadata
 from rcag.stages.chunking.processors import _component_recursive, _component_hierarchical
@@ -19,7 +19,7 @@ from rcag.stages.generation.processors import _component_openai_compatible_gener
 from rcag.stages.input.processors import _external, _query_input, _index_handle_input, _typed_input
 from rcag.stages.adapter.processors import _query_text, _retrieval_batch, _generation_text
 from rcag.stages.literal.processors import _literal
-from rcag.stages.transform.processors import _normalize, _prefix
+from rcag.stages.transform.processors import _normalize, _prefix, _table_documents
 from rcag.stages.merge.processors import _merge, _json_merge
 from rcag.stages.indexing.processors import _register_index, _index_vector_batch
 from rcag.stages.retrieval.processors import _retrieve_from_handle, _retrieve, _rrf_fusion, _score_threshold, _bm25_retrieve, _multi_query_retrieval, _hyde_retrieve
@@ -32,7 +32,7 @@ from rcag.stages.evolution.processors import _abstain
 from rcag.stages.context_window.processors import _budget, _token_budget, _relevance_compression
 from rcag.stages.reranking.processors import _mmr, _rerank
 from rcag.stages.chunking.processors import _sentence_chunk, _markdown_section_chunk, _semantic_boundary_chunk
-from rcag.stages.embedding.processors import _feature_hashing, _openai_embeddings, _contextualized_embedding
+from rcag.stages.embedding.processors import _feature_hashing, _openai_embeddings, _contextualized_embedding, _image_clip
 from rcag.stages.parsing.processors import _markdown_parse
 from rcag.stages.cleaning.processors import _pii_redact
 from rcag.stages.metadata_enrichment.processors import _document_stats
@@ -56,6 +56,9 @@ BUILTIN_PROCESSORS = {
     ('input', 'typed-retrieval-batch'): _typed_input,
     ('input', 'typed-generation-input'): _typed_input,
     ('input', 'typed-generation-output'): _typed_input,
+    ('input', 'typed-image-batch'): _typed_input,
+    ('input', 'typed-blob-batch'): _typed_input,
+    ('input', 'typed-table-batch'): _typed_input,
     ('adapter', 'query-text'): _query_text,
     ('adapter', 'retrieval-batch'): _retrieval_batch,
     ('adapter', 'generation-text'): _generation_text,
@@ -107,6 +110,13 @@ BUILTIN_PROCESSORS = {
     ('graph', 'query-paths'): _graph_query_paths,
     ('retrieval', 'hyde'): _hyde_retrieve,
     ('evaluation', 'rag-proxies'): _rag_quality_proxies,
+    ('ingestion', 'image-files'): _image_files,
+    ('ingestion', 'blob-files'): _blob_files,
+    ('ingestion', 'table-files'): _table_files,
+    ('parsing', 'blob-text'): _blob_text,
+    ('parsing', 'image-ocr'): _image_ocr,
+    ('transform', 'table-to-documents'): _table_documents,
+    ('embedding', 'image-clip'): _image_clip,
 }
 
 

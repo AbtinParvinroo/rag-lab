@@ -54,6 +54,8 @@ pip install -e ".[faiss]"       # FAISS vector store
 pip install -e ".[qdrant]"      # Qdrant vector store
 pip install -e ".[redis]"       # Redis Streams queue
 pip install -e ".[nli]"         # local NLI grounding checks
+pip install -e ".[ocr]"         # Tesseract OCR over ImageBatch
+pip install -e ".[image]"       # CLIP image embeddings
 pip install -e ".[test]"        # pytest
 ```
 
@@ -109,6 +111,9 @@ product.
 - No arbitrary Python callable, import path, or provider URL is ever loaded from
   pipeline YAML. Only registered, trusted processors execute.
 - The transport codec allow-lists dataclass types and never uses pickle.
+- Typed media contracts cover text, numeric (`TableBatch`/`VectorBatch`),
+  image (`ImageBatch`), and binary blobs (`BlobBatch`); image and blob payloads
+  cross JSON/artifact/endpoint transports as length-bounded tagged base64.
 
 ## Reproducibility
 

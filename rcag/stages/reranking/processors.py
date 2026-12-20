@@ -62,7 +62,11 @@ def _mmr(ports, config, ctx):
 
 def _rerank(ports, config, ctx):
     from rcag.retrieval import LexicalReranker
-    items = LexicalReranker(query_weight=config.get("query_weight", 1.0)).rerank(ports["query"], ports["evidence"])
+    items = LexicalReranker(
+        query_weight=config.get("query_weight", 1.0),
+        k1=config.get("k1", 1.5),
+        b=config.get("b", 0.75),
+    ).rerank(ports["query"], ports["evidence"])
     return {"evidence": items}
 
 

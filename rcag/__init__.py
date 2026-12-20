@@ -12,7 +12,7 @@ from .agent import AgentAction, AgentObservation, AgentResult, BoundedAgent
 from .evaluation_suite import run_dataset_evaluation, compare_experiments, evaluate_evidence
 
 __all__ = ["Document", "Chunk", "PipelineResult", "RCAGError", "RAGPipeline", "RAGConfig", "ComponentRegistry", "registry", "ModelConfig", "BM25Index", "QdrantVectorStore", "run_retrieval_experiment", "GraphStage", "GraphResult", "StageGraph", "KnowledgeGraph", "GraphNode", "GraphEdge", "GraphPath"]
-__version__ = "2.14.0"
+__version__ = "2.15.0"
 from .facade import RCAG, CompiledPipeline
 from .compiler import compile_pipeline, validate_pipeline, build_pipeline, inspect_artifact
 from .runtime import PipelineRunner, StageExecutor

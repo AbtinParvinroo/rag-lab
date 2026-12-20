@@ -4,21 +4,51 @@ from dataclasses import replace
 from rcag.core import RetrievedChunk
 
 class LexicalReranker:
-    """Deterministic lexical reranker; not a neural cross-encoder."""
-    capabilities = frozenset({"reranking", "local", "deterministic"})
+    """Deterministic Okapi BM25 reranker over the candidate set; not a neural cross-encoder.
 
-    def __init__(self, query_weight: float = 1.0):
-        if query_weight <= 0:
-            raise ValueError("query_weight must be positive.")
-        self.query_weight = query_weight
+    Corpus statistics come from the supplied candidates: inverse document
+    frequency rewards discriminative query terms, ``k1`` saturates repeated term
+    occurrences, and ``b`` normalizes by document length so long passages no
+    longer dominate by raw term count alone.
+    """
+    capabilities = frozenset({"reranking", "local", "deterministic", "bm25"})
+
+    def __init__(self, query_weight: float = 1.0, k1: float = 1.5, b: float = 0.75):
+        if isinstance(query_weight, bool) or not isinstance(query_weight, (int, float)) or not math.isfinite(query_weight) or query_weight <= 0:
+            raise ValueError("query_weight must be a positive finite number.")
+        if isinstance(k1, bool) or not isinstance(k1, (int, float)) or not math.isfinite(k1) or k1 <= 0:
+            raise ValueError("k1 must be a positive finite number.")
+        if isinstance(b, bool) or not isinstance(b, (int, float)) or not math.isfinite(b) or not 0 <= b <= 1:
+            raise ValueError("b must be a finite number between 0 and 1.")
+        self.query_weight = float(query_weight)
+        self.k1 = float(k1)
+        self.b = float(b)
 
     def rerank(self, query: str, candidates, top_k: int | None = None):
-        query_terms = set(re.findall(r"\w+", query.casefold(), flags=re.UNICODE))
+        from collections import Counter
+        from rcag.stages.retrieval.textnorm import tokenize
+        items = list(candidates)
+        if not items:
+            return []
+        query_counts = Counter(tokenize(query))
+        term_counts = [Counter(tokenize(item.text)) for item in items]
+        lengths = [sum(counts.values()) for counts in term_counts]
+        total = len(items)
+        average_length = sum(lengths) / total if total else 0.0
+        document_frequency = Counter(term for counts in term_counts for term in counts)
         scored = []
-        for item in candidates:
-            terms = set(re.findall(r"\w+", item.text.casefold(), flags=re.UNICODE))
-            score = self.query_weight * len(query_terms & terms) / max(1, len(query_terms))
-            scored.append((score, item))
+        for index, item in enumerate(items):
+            score = 0.0
+            if average_length > 0 and query_counts:
+                length_norm = self.k1 * (1 - self.b + self.b * lengths[index] / average_length)
+                for term, query_frequency in query_counts.items():
+                    tf = term_counts[index].get(term, 0)
+                    if not tf:
+                        continue
+                    df = document_frequency.get(term, 0)
+                    idf = math.log(1 + (total - df + 0.5) / (df + 0.5))
+                    score += query_frequency * idf * (tf * (self.k1 + 1)) / (tf + length_norm)
+            scored.append((self.query_weight * score, item))
         scored.sort(key=lambda pair: (-pair[0], -pair[1].score, pair[1].chunk_id))
         output = [replace(item, score=float(score)) for score, item in scored]
         return output[:top_k] if top_k is not None else output

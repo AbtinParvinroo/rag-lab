@@ -45,7 +45,7 @@ For methods that require a `RAGPipeline`, `IndexRegistry`, or `BoundedAgent`, pr
 - Required headers: `Authorization: Bearer <token>`, `X-RCAG-Protocol-Version: 1`, `X-RCAG-Trace-ID: <trace>`, `Idempotency-Key: <key>`
 - Request fields: `protocol_version`, `stage_method_id`, `trace_id`, `idempotency_key`, `inputs`, `config`
 - Response fields: `protocol_version`, `trace_id`, `outputs`
-- `inputs` and `outputs` use `SafeJSONCodec` wire envelopes. Only explicitly allow-listed RCAG dataclasses can cross the wire; pickle and dynamic imports are not used.
+- `inputs` and `outputs` use `SafeJSONCodec` wire envelopes. Only explicitly allow-listed RCAG dataclasses can cross the wire; pickle and dynamic imports are not used. Binary fields in `ImageBatch`/`BlobBatch` are carried as tagged base64 inside those envelopes and count toward the same body-size limits.
 - Both sides check output/input port names; the server validates local input and output PortContracts. A Catalog-bound client additionally validates its output PortContracts.
 - Duplicate JSON object keys, non-finite JSON numbers, invalid trace IDs, mismatched trace headers, unapproved Stage/Method IDs, and oversized bodies are rejected.
 

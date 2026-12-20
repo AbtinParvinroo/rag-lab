@@ -14,7 +14,8 @@ import pytest
 
 from rcag.core import Document, Chunk, RetrievedChunk, ConfigurationError
 from rcag.contracts.stage_io import (DocumentBatch, ChunkBatch, VectorBatch, QueryInput,
-    RetrievalBatch, GenerationInput, GenerationOutput)
+    RetrievalBatch, GenerationInput, GenerationOutput, ImageRecord, ImageBatch,
+    BlobRecord, BlobBatch, TableBatch)
 from rcag.contracts.dynamic import PortContract
 from rcag.index_handles import IndexRegistry
 from rcag.stage_catalog import standard_catalog, load_builtin_definitions
@@ -100,7 +101,7 @@ def _vector_pipeline(tmp_path, *, transport="in_process"):
 def test_catalog_has_processor_schema_and_io_for_every_registered_method():
     catalog = standard_catalog()
     definitions = load_builtin_definitions()
-    assert len(catalog.methods()) == 76
+    assert len(catalog.methods()) == 86
     assert set(definitions) == {f"{spec.stage_type}/{spec.method}" for spec in catalog.methods()}
     for spec in catalog.methods():
         assert callable(spec.processor), f"missing processor: {spec.stage_type}/{spec.method}"
@@ -119,7 +120,7 @@ def test_every_consumed_contract_kind_has_a_registered_producer_and_all_methods_
     all_ids = [f"{spec.stage_type}/{spec.method}" for spec in catalog.methods()]
     handler = make_remote_stage_handler(catalog, stage_method_ids=all_ids, token_env="RCAG_TEST_STAGE_TOKEN")
     assert callable(handler)
-    assert len(all_ids) == 76
+    assert len(all_ids) == 86
 
 
 def test_external_index_handle_input_checks_type_and_returns_same_handle():
@@ -251,6 +252,9 @@ def test_all_contract_types_round_trip_through_remote_wire_codec():
         "RetrievalBatch": RetrievalBatch("question", (RetrievedChunk("c", "d", "text", 0.8, "s.md"),)),
         "GenerationInput": GenerationInput("question", "context", ({"chunk_id": "c"},)),
         "GenerationOutput": GenerationOutput("answer", {"total_tokens": 1}),
+        "ImageBatch": ImageBatch((ImageRecord("i1", "d1", "s.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 16, "image/png", 2, 3),)),
+        "BlobBatch": BlobBatch((BlobRecord("b1", "s.bin", "s.bin", "application/octet-stream", b"\x00\x01\x02"),)),
+        "TableBatch": TableBatch(("name", "score"), (("ada", 1.5), ("grace", None)), "t.csv", {"rows": 2}),
     }
     catalog = standard_catalog()
     kinds = {contract.kind for spec in catalog.methods() for contract in (*spec.inputs.values(), *spec.outputs.values())}
@@ -278,7 +282,7 @@ def test_stage_source_zip_is_installable_project_and_has_method_contract_manifes
     subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--target", str(installed), "."], cwd=source,
                    check=True, timeout=60, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     env = {**os.environ, "PYTHONPATH": str(installed)}
-    subprocess.run([sys.executable, "-c", "from rcag.stage_catalog import standard_catalog; assert len(standard_catalog().methods()) == 76"],
+    subprocess.run([sys.executable, "-c", "from rcag.stage_catalog import standard_catalog; assert len(standard_catalog().methods()) == 86"],
                    cwd=tmp_path, env=env, check=True, timeout=30, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     # The exported smoke-test file is included and its contract assertions are
     # equivalent to the catalog checks above; run it separately in release CI.

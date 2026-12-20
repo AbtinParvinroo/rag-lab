@@ -42,7 +42,7 @@ class FakeGenerator:
 
 def test_catalog_registers_new_tree_graph_hyde_and_quality_methods():
     catalog = standard_catalog()
-    assert len(catalog.methods()) == 76
+    assert len(catalog.methods()) == 86
     expected = {
         ("tree", "raptor"), ("graph", "extract-triples"), ("graph", "query-paths"),
         ("retrieval", "hyde"), ("evaluation", "rag-proxies"),
@@ -194,3 +194,46 @@ def test_source_export_supports_stage_method_ids_with_editable_source_and_opt_in
     assert (tmp_path / "stage-source" / "rcag_execution.jsonl").exists()
     assert (tmp_path / "stage-source" / "rcag_logs" / "stages" / "quality.jsonl").exists()
     assert (tmp_path / "stage-source" / "rcag_logs" / "algorithms" / "evaluation_rag-proxies.jsonl").exists()
+
+
+def test_stage_source_export_excludes_proprietary_oracle_and_ships_license(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    from zipfile import ZipFile
+    from rcag.source_export import export_source
+
+    target = tmp_path / "media-source.zip"
+    export_source([
+        "ingestion/image-files", "ingestion/blob-files", "ingestion/table-files",
+        "parsing/blob-text", "transform/table-to-documents",
+    ], target)
+    with ZipFile(target) as archive:
+        names = set(archive.namelist())
+        assert "License.md" in names
+        assert "rcag/stages/ingestion/media.py" in names
+        assert "rcag/stages/transform/tables.py" in names
+        assert not any(Path(name).name.startswith("oracle") for name in names)
+        pyproject = archive.read("pyproject.toml").decode("utf-8")
+        assert "LicenseRef-Proprietary" in pyproject
+        assert "oracle_constraints" not in pyproject
+        assert "ocr" in pyproject and "image" in pyproject
+        archive.extractall(tmp_path / "media-source")
+
+    images = tmp_path / "images"
+    images.mkdir()
+    png = (b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (2).to_bytes(4, "big")
+           + (3).to_bytes(4, "big") + b"\x08\x02\x00\x00\x00" + b"\x00" * 4)
+    (images / "tiny.png").write_bytes(png)
+    code = (
+        "from wiring import create_stage_processor\n"
+        "processor = create_stage_processor('ingestion/image-files', stage_id='ingest', trace_id='export-media')\n"
+        f"result = processor.process({{'path': {str(images)!r}}})\n"
+        "record = result['images'].images[0]\n"
+        "assert (record.width, record.height, record.mime) == (2, 3, 'image/png')\n"
+        "assert record.data == " + repr(png) + "\n"
+    )
+    subprocess.run([sys.executable, "-c", code], cwd=tmp_path / "media-source",
+                   env={**os.environ, "PYTHONPATH": str(tmp_path / "media-source")},
+                   check=True, timeout=30)

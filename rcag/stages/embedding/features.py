@@ -10,10 +10,11 @@ from rcag.contracts.stage_io import VectorBatch
 def signed_feature_hashing(chunks, dimensions: int = 512) -> VectorBatch:
     if type(dimensions) is not int or not 16 <= dimensions <= 65536:
         raise ConfigurationError("feature-hashing dimensions must be in 16..65536")
+    from rcag.stages.retrieval.textnorm import tokenize
     ids, vectors, metadata = [], [], []
     for chunk in chunks:
         vector = [0.0] * dimensions
-        for term in re.findall(r"\w+", chunk.text.casefold(), flags=re.UNICODE):
+        for term in tokenize(chunk.text):
             digest = hashlib.blake2b(term.encode("utf-8"), digest_size=8).digest()
             number = int.from_bytes(digest, "big")
             vector[number % dimensions] += 1.0 if (number >> 63) == 0 else -1.0
