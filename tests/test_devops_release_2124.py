@@ -19,6 +19,8 @@ def test_release_versions_are_consistent_across_package_and_root_manifests():
     assert rcag.__version__ == RCAG.__version__ == version
     assert json.loads((ROOT / "VERSION.json").read_text(encoding="utf-8"))["version"] == version
     assert json.loads((ROOT / "RELEASE_MANIFEST.json").read_text(encoding="utf-8"))["package_version"] == version
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert re.search(rf"^ARG RCAG_VERSION={re.escape(version)}$", dockerfile, re.MULTILINE)
 
 
 def test_active_workflows_do_not_pin_the_obsolete_290_version():
@@ -28,8 +30,30 @@ def test_active_workflows_do_not_pin_the_obsolete_290_version():
     assert "2.9.0" not in release
     assert '\n  artifact-validation:' in ci
     assert 'needs: [test, docker-gate]' in release
+    assert '--build-arg RCAG_VERSION=' in release
+    assert 'tools/verify_release_artifacts.py' in release
     assert 'python-version: "3.10"' in ci and 'python-version: "3.13"' in ci
     assert 'windows-latest' in ci and 'windows-latest' in release
+
+
+def test_release_artifact_validator_accepts_crlf_wheel_metadata(tmp_path):
+    import importlib.util
+    import zipfile
+    import rcag
+
+    version = rcag.__version__
+    module_path = ROOT / "tools" / "verify_release_artifacts.py"
+    spec = importlib.util.spec_from_file_location("verify_release_artifacts", module_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    wheel = tmp_path / f"rcag-{version}-py3-none-any.whl"
+    with zipfile.ZipFile(wheel, "w") as archive:
+        archive.writestr(
+            f"rcag-{version}.dist-info/METADATA",
+            f"Metadata-Version: 2.4\r\nName: rcag\r\nVersion: {version}\r\n",
+        )
+        archive.writestr("rcag/__init__.py", f'__version__ = "{version}"\n')
+    module.validate_wheel(wheel, version)
 
 
 def test_dockerfile_copy_sources_exist_in_the_actual_source_tree():

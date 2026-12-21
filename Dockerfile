@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG RCAG_VERSION=2.14.0
+ARG RCAG_VERSION=2.15.0
 
 FROM python:3.12-slim AS runtime
 

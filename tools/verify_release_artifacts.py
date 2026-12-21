@@ -48,6 +48,8 @@ def validate_wheel(path: Path, version: str) -> None:
         if len(metadata_paths) != 1:
             raise ValueError(f"Expected one wheel METADATA file, got {metadata_paths!r}")
         metadata = archive.read(metadata_paths[0]).decode("utf-8", errors="replace")
+        # Core Metadata may use CRLF line endings; normalize before matching headers.
+        metadata = metadata.replace("\r\n", "\n").replace("\r", "\n")
         if f"\nVersion: {version}\n" not in f"\n{metadata}\n":
             raise ValueError(f"Wheel metadata version does not match {version}")
         init_paths = [name for name in archive.namelist() if name == "rcag/__init__.py"]

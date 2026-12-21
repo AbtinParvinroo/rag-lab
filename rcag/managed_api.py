@@ -1,10 +1,11 @@
 """Conservative local managed-RAG HTTP API with tenant-bound storage.
 
-Security boundary: authenticates a configured bearer key before every operation,
-server chooses all paths and RAG configurations, and no user-provided Python,
-filesystem path, backend URL or YAML is ever executed. For an exposed deployment
-put TLS and request limits in front of this HTTP/1.1 service; no distributed job
-queue or process-global rate limiter is implied by this module.
+Security boundary: authenticates a configured bearer key before every data
+operation (/healthz, /readyz, and /metrics are unauthenticated operational
+probes), server chooses all paths and RAG configurations, and no user-provided
+Python, filesystem path, backend URL or YAML is ever executed. For an exposed
+deployment put TLS and request limits in front of this HTTP/1.1 service; no
+distributed job queue or process-global rate limiter is implied by this module.
 """
 from __future__ import annotations
 

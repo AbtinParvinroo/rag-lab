@@ -150,6 +150,8 @@ Model-aware monitoring records, per run and per export:
   opt-in and a reviewed TLS/authentication gateway.
 - Bearer tokens are compared in constant time and must be at least 24
   characters.
+- `/healthz`, `/readyz`, and `/metrics` are unauthenticated operational probes;
+  every `/v1/` data operation requires bearer authentication.
 - `.env` is git-ignored; `.env.example` documents required variables without
   values.
 - Do not commit credentials. Generate them per deployment:
