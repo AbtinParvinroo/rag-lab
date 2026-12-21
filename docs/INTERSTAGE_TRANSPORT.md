@@ -2,7 +2,7 @@
 
 ## Scope
 
-Schema-v2 execution now has an explicit transfer boundary between producer output ports, consumer input ports, and public pipeline outputs. It is a **local execution transport**, not a distributed message broker. `IndexHandle` resolves through an in-process `IndexRegistry`; it is not a portable cross-process/database handle.
+Schema-v2 execution now has an explicit transfer boundary between producer output ports, consumer input ports, and public pipeline outputs. It is a **local execution transport**, not a distributed message broker. By default `IndexHandle` resolves through an in-process `IndexRegistry`; constructing `IndexRegistry(path=..., accessor_factory=...)` additionally provides a durable SQLite-backed handle registry shared by cooperating processes on the same host.
 
 ## Modes
 
@@ -50,7 +50,23 @@ Artifact files are created in a private, unique execution directory, written thr
 
 ## Index handles
 
-An `IndexHandle` contains an opaque identifier, backend ID, and generation ID. Ownership and revocation are checked by `IndexRegistry`. Serialization preserves only the handle token, not the accessor or database connection. The receiving stage must use the same trusted in-process registry. For cross-process transport, a future remote index service needs a separate authenticated, expiring capability protocol; that is not implemented in 2.8.3.
+An `IndexHandle` contains an opaque identifier, backend ID, and generation ID. Ownership and revocation are checked by `IndexRegistry`. Serialization preserves only the handle token, not the accessor or database connection.
+
+The default `IndexRegistry()` keeps active handles in process memory. For cooperating processes on the same host, pass a SQLite path and a trusted `accessor_factory(owner=..., backend=..., generation=...)`:
+
+```python
+from rcag.index_handles import IndexRegistry
+
+registry = IndexRegistry(
+    "/var/lib/rcag/index-handles.sqlite3",
+    accessor_factory=my_trusted_accessor_factory,
+)
+handle = registry.register(owner="tenant-a", backend="sqlite", generation="g1",
+                           ttl_seconds=3600)
+accessor = registry.resolve(handle, owner="tenant-a")
+```
+
+Persistent rows store only a SHA-256 digest of the handle token plus owner, backend, generation, and optional expiry; raw tokens never reach the database. `revoke` removes the row so other processes reject the handle, and `ttl_seconds` expires capabilities without explicit revocation. `accessor_factory` is trusted application code and must not be populated from pipeline YAML or untrusted input. `close()` releases only local cached accessors; call `revoke` to invalidate a persisted handle. This is a host-local shared capability store, not a remote index service or a multi-host security boundary; use platform file permissions and OS access control for the database file.
 
 ## Complexity
 
@@ -68,5 +84,5 @@ A serialization, checksum, contract, or artifact-read failure is a stage failure
 - HTTP/gRPC transport between independently running stage services;
 - distributed broker/queue, retries across network boundaries, or exactly-once delivery;
 - streaming JSON encoding or chunked artifact transfer;
-- cross-process `IndexHandle` resolution;
-- encryption at rest for temporary artifacts beyond operating-system permissions.
+- cross-host `IndexHandle` resolution (the persistent SQLite registry is host-local);
+- encryption at rest for temporary artifacts or the persistent handle/idempotency databases beyond operating-system permissions.

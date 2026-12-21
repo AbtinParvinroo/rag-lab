@@ -36,6 +36,17 @@ server.serve_forever()
 
 This example is for local integration only. For production, place the handler behind a TLS-terminating gateway or use a server framework that provides TLS, identity integration, rate limits, request quotas, and operational health checks. Do not bind an unauthenticated development server to a public interface.
 
+For shared durable idempotency across workers and restarts, pass `idempotency_db_path` to `make_remote_stage_handler` (and optionally `idempotency_wait_seconds`, default 5):
+
+```python
+handler = make_remote_stage_handler(
+    standard_catalog(),
+    stage_method_ids=["chunking/recursive"],
+    token_env="RCAG_STAGE_TOKEN",
+    idempotency_db_path="/var/lib/rcag/stage-idempotency.sqlite3",
+)
+```
+
 For methods that require a `RAGPipeline`, `IndexRegistry`, or `BoundedAgent`, provide a trusted `context_factory(stage_method_id, trace_id, request_payload)` that injects the dependency. The default server context does not inject runtime dependencies.
 
 ## Protocol v1
@@ -54,12 +65,13 @@ For methods that require a `RAGPipeline`, `IndexRegistry`, or `BoundedAgent`, pr
 - HTTPS is required except when HTTP is explicitly enabled for loopback testing. URL userinfo and fragments are rejected, and redirects are not followed.
 - Bearer tokens are read from environment variables; never place secrets in YAML, source code, or logs.
 - The server has an explicit Stage/Method allow-list and returns generic error bodies rather than exception text.
-- Successful responses are cached in process memory by a token-scoped idempotency key and request hash for a bounded TTL. Concurrent requests with the same key are serialized per key, so only one same-process execution runs for identical concurrent requests. A key reused with different request bytes returns HTTP 409. This cache does not survive restart and is not shared between workers; use a shared durable idempotency store for side-effecting production stages.
+- By default successful responses are cached in process memory by a token-scoped idempotency key and request hash for a bounded TTL. Concurrent requests with the same key are serialized per key, so only one same-process execution runs for identical concurrent requests. A key reused with different request bytes returns HTTP 409.
+- With `idempotency_db_path`, the handler uses a SQLite-backed store with WAL and `BEGIN IMMEDIATE` transactions. Entries survive restarts and are shared by workers opening the same host-local database file. The table stores only token-scoped key digests, request hashes, state, and serialized responses. An in-flight key is reserved with a pending lease; a concurrent caller polls up to `idempotency_wait_seconds` and then receives HTTP 503 `idempotency_in_progress`. Failed stage validation/execution releases the pending row so it can be retried; successful execution marks it completed until TTL expiry. The entry cap evicts the least-recently-used completed rows and returns HTTP 503 `idempotency_capacity_exceeded` if all slots are pending. Store errors return HTTP 503 `idempotency_store_unavailable` without leaking details. Use a shared SQLite service or a dedicated distributed store for multi-host deployments; protect the database file with operating-system permissions.
 - Client transport failures and HTTP 429/5xx are marked retryable, but the client does not retry internally. Any configured retry policy must consider idempotency and side effects.
 - Request/response bounds are enforced before unbounded reads. No raw request payload is written to server logs by this handler.
 
 ## Verified and unverified
 
-Covered by local tests: loopback client/server round-trip, RCAG dataclass serialization, bearer auth, allow-list rejection, contract validation, response bounds, redirect rejection, retryable HTTP 503 classification, and same-process idempotency replay/conflict.
+Covered by local tests: loopback client/server round-trip, RCAG dataclass serialization, bearer auth, allow-list rejection, contract validation, response bounds, redirect rejection, retryable HTTP 503 classification, same-process idempotency replay/conflict, and SQLite idempotency replay across handler/server restarts, conflict, failed-execution release, pending-lease busy/capacity bounds, and cross-instance sharing.
 
-Not verified: public HTTPS/TLS termination, API gateway behavior, external identity providers, shared idempotency stores, live service-to-service latency, network partitions, and production load.
+Not verified: public HTTPS/TLS termination, API gateway behavior, external identity providers, multi-host shared idempotency stores, live service-to-service latency, network partitions, and production load.

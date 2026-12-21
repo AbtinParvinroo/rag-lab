@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import threading
@@ -20,6 +21,7 @@ from typing import Callable, Iterable
 
 from ..core import ComponentError, ConfigurationError
 from .codec import SafeJSONCodec
+from .idempotency import SQLiteIdempotencyStore
 
 _PROTOCOL_VERSION = 1
 _ROUTE = "/v1/stages/invoke"
@@ -39,7 +41,9 @@ def make_remote_stage_handler(catalog, *, stage_method_ids: Iterable[str], token
                               max_request_bytes: int = 1_048_576,
                               max_response_bytes: int = 4_194_304,
                               idempotency_cache_entries: int = 1024,
-                              idempotency_ttl_seconds: int = 300):
+                              idempotency_ttl_seconds: int = 300,
+                              idempotency_db_path: str | None = None,
+                              idempotency_wait_seconds: float = 5.0):
     """Create an authenticated handler with a closed Stage/Method allow-list.
 
     ``context_factory(stage_method_id, trace_id, request_payload)`` may inject
@@ -47,8 +51,10 @@ def make_remote_stage_handler(catalog, *, stage_method_ids: Iterable[str], token
     omitted, only methods that do not require those dependencies can execute.
 
     Successful responses are cached by idempotency key in process memory for a
-    bounded TTL. This protects same-process retries; multi-process deployments
-    should replace it with a shared durable idempotency store for side effects.
+    bounded TTL by default. Pass ``idempotency_db_path`` to use a durable SQLite
+    store shared by all workers opening that database path; entries then survive
+    process restarts and concurrent identical requests are serialized across
+    processes by transactional leases.
     """
     if catalog is None or not callable(getattr(catalog, "get", None)) or not callable(getattr(catalog, "validate_config", None)):
         raise ConfigurationError("catalog must be a trusted StageCatalog")
@@ -64,6 +70,15 @@ def make_remote_stage_handler(catalog, *, stage_method_ids: Iterable[str], token
         raise ConfigurationError("idempotency_cache_entries must be between 0 and 100000")
     if type(idempotency_ttl_seconds) is not int or not 1 <= idempotency_ttl_seconds <= 86_400:
         raise ConfigurationError("idempotency_ttl_seconds must be between 1 and 86400")
+    if isinstance(idempotency_wait_seconds, bool) or not isinstance(idempotency_wait_seconds, (int, float)) or not math.isfinite(idempotency_wait_seconds) or not 0 <= idempotency_wait_seconds <= 60:
+        raise ConfigurationError("idempotency_wait_seconds must be between 0 and 60")
+    if idempotency_db_path is not None and idempotency_cache_entries == 0:
+        raise ConfigurationError("idempotency_db_path requires idempotency_cache_entries to be non-zero")
+    store = None
+    if idempotency_db_path is not None:
+        if isinstance(idempotency_db_path, (str, os.PathLike)):
+            idempotency_db_path = os.fspath(idempotency_db_path)
+        store = SQLiteIdempotencyStore(idempotency_db_path)
     allowed = frozenset(stage_method_ids)
     if not allowed:
         raise ConfigurationError("stage_method_ids must be a non-empty explicit allow-list")
@@ -173,8 +188,7 @@ def make_remote_stage_handler(catalog, *, stage_method_ids: Iterable[str], token
                     ports = decoded_inputs
                     context_inputs = {}
                     if set(ports) != set(spec.inputs):
-                        self._respond(422, {"error": "input_ports_mismatch"})
-                        return
+                        return 422, {"error": "input_ports_mismatch"}
                 try:
                     catalog.validate_config(spec, payload["config"], stage_method_id)
                     for name, contract in spec.inputs.items():
@@ -199,26 +213,50 @@ def make_remote_stage_handler(catalog, *, stage_method_ids: Iterable[str], token
                     if len(encoded_response) > max_response_bytes:
                         raise ComponentError("Processor output exceeds remote response size limit")
                 except ConfigurationError:
-                    self._respond(422, {"error": "stage_configuration_or_contract_error"})
-                    return
+                    return 422, {"error": "stage_configuration_or_contract_error"}
                 except ComponentError:
-                    self._respond(422, {"error": "stage_execution_or_contract_error"})
-                    return
+                    return 422, {"error": "stage_execution_or_contract_error"}
                 except Exception:
                     # Do not expose exception text, prompt, documents, or stack trace.
-                    self._respond(500, {"error": "stage_execution_failed"})
+                    return 500, {"error": "stage_execution_failed"}
+                return 200, response
+
+            if store is not None:
+                try:
+                    outcome, cached_response = store.acquire(
+                        cache_key, request_hash, ttl_seconds=idempotency_ttl_seconds,
+                        max_entries=idempotency_cache_entries,
+                        wait_seconds=idempotency_wait_seconds)
+                except ComponentError:
+                    self._respond(503, {"error": "idempotency_store_unavailable"})
                     return
-                if idempotency_cache_entries:
-                    with cache_lock:
-                        cache[cache_key] = {"request_hash": request_hash, "response": response,
-                                            "expires": time.monotonic() + idempotency_ttl_seconds}
-                        cache.move_to_end(cache_key)
-                        while len(cache) > idempotency_cache_entries:
-                            cache.popitem(last=False)
-                self._respond(200, response)
+                if outcome == "replay":
+                    self._respond(200, cached_response)
+                    return
+                if outcome == "conflict":
+                    self._respond(409, {"error": "idempotency_key_conflict"})
+                    return
+                if outcome == "busy":
+                    self._respond(503, {"error": "idempotency_in_progress"})
+                    return
+                if outcome == "capacity":
+                    self._respond(503, {"error": "idempotency_capacity_exceeded"})
+                    return
+                status, response = process_stage()
+                try:
+                    if status == 200:
+                        store.complete(cache_key, request_hash, response, ttl_seconds=idempotency_ttl_seconds)
+                    else:
+                        store.abort(cache_key)
+                except ComponentError:
+                    self._respond(503, {"error": "idempotency_store_unavailable"})
+                    return
+                self._respond(status, response)
+                return
 
             if not idempotency_cache_entries:
-                process_stage()
+                status, response = process_stage()
+                self._respond(status, response)
                 return
 
             now = time.monotonic()
@@ -260,7 +298,15 @@ def make_remote_stage_handler(catalog, *, stage_method_ids: Iterable[str], token
                             cache.move_to_end(cache_key)
                             self._respond(200, previous["response"])
                             return
-                    process_stage()
+                    status, response = process_stage()
+                    if status == 200:
+                        with cache_lock:
+                            cache[cache_key] = {"request_hash": request_hash, "response": response,
+                                                "expires": time.monotonic() + idempotency_ttl_seconds}
+                            cache.move_to_end(cache_key)
+                            while len(cache) > idempotency_cache_entries:
+                                cache.popitem(last=False)
+                    self._respond(status, response)
             finally:
                 with cache_lock:
                     entry["users"] -= 1
