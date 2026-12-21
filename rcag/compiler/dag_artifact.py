@@ -9,9 +9,10 @@ import tempfile
 import zipfile
 from .. import __version__
 from ..core import ConfigurationError
+from .artifact_builder import _license_bytes
 from .dag_v2 import GraphCompiledDefinition
 
-FILES = ("graph_plan.json", "pipeline.py", "README.md", "requirements.lock")
+FILES = ("graph_plan.json", "pipeline.py", "README.md", "requirements.lock", "License.md")
 
 def hash_file(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -23,7 +24,8 @@ def build_graph_artifact(compiled: GraphCompiledDefinition, output_dir):
     try:
         (staging / "graph_plan.json").write_text(json.dumps(compiled.to_dict(), indent=2, sort_keys=True, ensure_ascii=False) + "\n")
         (staging / "requirements.lock").write_text(f"rcag[yaml]=={__version__}\n")
-        (staging / "README.md").write_text("# RCAG schema-2 DAG artifact\n\nRequires installed RCAG. Index handles use a per-invocation local registry by default; pass index_registry and user_id to preserve handles across calls. Methods requiring RAG, Agent or external providers need those trusted dependencies injected. Generated Python is executable and MUST be trusted.\n")
+        (staging / "README.md").write_text("# RCAG schema-2 DAG artifact\n\nRequires installed RCAG. Index handles use a per-invocation local registry by default; pass index_registry and user_id to preserve handles across calls. Methods requiring RAG, Agent or external providers need those trusted dependencies injected. Generated Python is executable and MUST be trusted. This artifact is governed by `License.md` (LicenseRef-Proprietary).\n")
+        (staging / "License.md").write_bytes(_license_bytes())
         (staging / "pipeline.py").write_text('''"""Validated schema-2 RCAG execution entry point."""\nimport json\nimport sys\nfrom pathlib import Path\nfrom rcag.compiler.dag_artifact import verify_graph_artifact\nfrom rcag.compiler.dag_v2 import GraphCompiledDefinition\nfrom rcag.runtime.graph_runtime import GraphRuntime\nfrom rcag.serialization import to_json_safe\n\ndef run(inputs=None, *, rag=None, agent=None):\n    root = Path(__file__).resolve().parent\n    verify_graph_artifact(root)\n    compiled = GraphCompiledDefinition.from_dict(json.loads((root / "graph_plan.json").read_text()))\n    return GraphRuntime(compiled, rag=rag, agent=agent).run(inputs)\n\nif __name__ == "__main__":\n    outcome = run(json.loads(sys.argv[1]) if len(sys.argv) > 1 else {})\n    print(json.dumps(to_json_safe({"status": outcome.status, "outputs": outcome.outputs, "diagnostics": outcome.diagnostics}), ensure_ascii=False, allow_nan=False))\n    sys.exit(0 if outcome.status == "succeeded" else 1)\n''')
         manifest = {"artifact_schema_version": 2, "rcag_version": __version__, "pipeline_name": compiled.name,
                     "fingerprint": compiled.fingerprint, "hashes": {name: hash_file(staging / name) for name in FILES}}

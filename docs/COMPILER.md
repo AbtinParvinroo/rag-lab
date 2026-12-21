@@ -86,6 +86,7 @@ Trusted custom implementations can be selected by YAML and run with `build_pipel
 - `manifest.json`: RCAG/schema versions, effective config, selected component IDs/versions, contracts, declared dependencies, and SHA-256 hashes for artifact files.
 - `requirements.lock`: direct RCAG distribution/extras declaration (not a full transitive hash lock).
 - `README.md`: target-system execution notes.
+- `License.md`: proprietary license shipped with the generated artifact.
 - A deterministic ZIP archive of the same files is generated next to the artifact directory.
 
 Artifacts depend on the installed RCAG runtime and any declared extras. They do not include model weights, provider services, or external data. Relative index paths are resolved from the artifact directory. Absolute database/embedder paths are rejected for portable artifact generation.

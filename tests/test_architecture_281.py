@@ -178,6 +178,27 @@ assert len(e.embed("one"))==3
     assert proc.returncode==0,proc.stderr
 
 
+def test_classic_source_export_ships_runnable_contract_tests(tmp_path):
+    import zipfile as zip_module
+    archive = tmp_path / 'classic-source.zip'
+    export_source(['recursive', 'tfidf', 'lexical'], archive)
+    with ZipFile(archive) as zipfile:
+        assert 'tests/test_export_contracts.py' in zipfile.namelist()
+        zipfile.extractall(tmp_path / 'classic')
+    source = tmp_path / 'classic'
+    completed = subprocess.run([sys.executable, '-m', 'pytest', '-q'], cwd=source,
+        env={**os.environ, 'PYTHONPATH': str(source)}, capture_output=True, text=True, timeout=60)
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    wheel_dir = tmp_path / 'wheel'
+    built = subprocess.run([sys.executable, '-m', 'pip', 'wheel', '--no-deps', '--no-build-isolation',
+                            str(source), '-w', str(wheel_dir)], capture_output=True, text=True, timeout=120)
+    assert built.returncode == 0, built.stdout + built.stderr
+    wheels = list(wheel_dir.glob('*.whl'))
+    assert len(wheels) == 1
+    with zip_module.ZipFile(wheels[0]) as wheel:
+        assert 'wiring.py' in wheel.namelist()
+
+
 def test_safe_concurrency_marking_prevents_unsynchronized_processors():
     catalog=standard_catalog()
     catalog.register(StageMethod('customer','stateful',{}, {'out':PortContract('Text')},

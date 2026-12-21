@@ -494,6 +494,25 @@ def export_source(method_ids, output_zip: str | Path, *, source_root: str | Path
                         for stage_type, (module, function) in sorted(registrar_refs.items()))
             + "\n"
         )
+    usage_note = (
+        "`wiring.py` is the entry point for this archive. It exposes `METHOD_FACTORIES`,\n"
+        "`METHOD_TYPES`, and the factory functions for the selected methods.\n\n"
+    )
+    if selected:
+        usage_note += (
+            "- Classic component methods: `wiring.create_method(method_id, **config)`.\n"
+        )
+    if selected_stages:
+        usage_note += (
+            "- Catalog stage methods: `wiring.create_stage_processor(stage_method_id, **config)`\n"
+            "  validates the declared ports and config, then returns the processor.\n"
+        )
+    if custom_sources:
+        usage_note += (
+            "- Custom processors: `wiring.create_processor(method_id, **config)`.\n"
+        )
+    if not usage_note.endswith("\n\n"):
+        usage_note += "\n"
     files["README.md"] = (f"""# RCAG Stage Source Export
 
 Version: {_export_version}
@@ -511,14 +530,18 @@ python -m pip install .
 ```
 
 Install optional features only when used, for example `python -m pip install '.[neural]'`,
-`'.[rerank]'`, `'.[tokenizer]'`, `'.[faiss]'`, `'.[qdrant]'`, `'.[documents]'`, or `'.[redis]'`.
+`'.[rerank]'`, `'.[tokenizer]'`, `'.[faiss]'`, `'.[qdrant]'`, `'.[documents]'`, `'.[redis]'`,
+`'.[yaml]'`, `'.[ocr]'`, or `'.[image]'`.
 Provider API credentials and model endpoints remain external configuration and are not
 embedded in this archive.
 
 ## Selected methods
 
-{chr(10).join('- `' + method + '`' for method in requested)}
+{chr(10).join('- `' + method + '`' for method in requested + sorted(custom_sources or {}))}
 {registrar_note}
+## Usage
+
+{usage_note}
 ## Contracts and monitoring
 
 See `schemas/stage_contracts.json` and `schemas/available_stage_ports.json` for IO contracts.
@@ -531,6 +554,11 @@ a logger. Local JSONL logs are not a remote monitoring service.
 python -m pip install '.[test]'
 python -m pytest -q
 ```
+
+## License
+
+This export is governed by `License.md` (LicenseRef-Proprietary). It is not a grant of
+additional rights beyond that license.
 
 Generated Python and third-party dependencies must be reviewed and trusted before execution.
 """).encode("utf-8")
@@ -565,6 +593,9 @@ include = ["rcag*"]
 
 [tool.setuptools.package-data]
 rcag = ["contracts/*.json", "stages/*/schema.json"]
+
+[tool.setuptools]
+py-modules = ["wiring"]
 '''.encode("utf-8")
     files["requirements.txt"] = b"# Base source project has no mandatory third-party runtime dependencies.\n# Install the editable project with: python -m pip install .\n# Optional dependency groups are declared in pyproject.toml.\n"
     files["requirements-optional.txt"] = b"# Install only the groups required by selected methods.\n# pip install '.[neural]' '.[rerank]' '.[tokenizer]' '.[faiss]' '.[qdrant]' '.[documents]' '.[redis]' '.[yaml]' '.[ocr]' '.[image]'\n"
@@ -572,8 +603,14 @@ rcag = ["contracts/*.json", "stages/*/schema.json"]
     if not license_path.is_file():
         raise ConfigurationError("An intact RCAG source tree requires License.md for export")
     files["License.md"] = license_path.read_bytes()
+    test_sources = ['''from wiring import METHOD_FACTORIES, METHOD_TYPES
+
+def test_wiring_exposes_selected_method_factories():
+    assert set(METHOD_FACTORIES) == set(METHOD_TYPES)
+    assert all(callable(factory) for factory in METHOD_FACTORIES.values())
+''']
     if selected_stages:
-        files["tests/test_export_contracts.py"] = ('''from wiring import STAGE_METHOD_IDS, export_stage_catalog
+        test_sources.append('''from wiring import STAGE_METHOD_IDS, export_stage_catalog
 
 def test_selected_methods_have_valid_declared_io():
     catalog = export_stage_catalog()
@@ -585,7 +622,8 @@ def test_selected_methods_have_valid_declared_io():
         assert spec.outputs
         assert all(contract.kind for contract in spec.inputs.values())
         assert all(contract.kind for contract in spec.outputs.values())
-''').encode("utf-8")
+''')
+    files["tests/test_export_contracts.py"] = ("\n".join(test_sources)).encode("utf-8")
     files = {name: payload for name, payload in files.items() if not _is_proprietary_export_path(name)}
     files["export_manifest.json"] = (json.dumps({
         "schema_version": "1", "package_version": _export_version,

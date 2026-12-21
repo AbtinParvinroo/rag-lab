@@ -62,6 +62,15 @@ def test_artifact_executes_clean_directory(tmp_path):
     with pytest.raises(ConfigurationError, match="integrity"):
         PipelineRunner(result["artifact_dir"])
 
+def test_dag_artifact_ships_license(tmp_path):
+    result = compile_pipeline(BASE, tmp_path / "compiled", from_text=True)
+    root = Path(result["artifact_dir"])
+    license_bytes = (Path(__file__).resolve().parents[1] / "License.md").read_bytes()
+    assert (root / "License.md").read_bytes() == license_bytes
+    assert "License.md" in result["manifest"]["hashes"]
+    with __import__("zipfile").ZipFile(result["artifact_zip"]) as archive:
+        assert archive.read("License.md") == license_bytes
+
 def test_graph_scheduler_status_diagnostics_and_cancellation():
     ev = threading.Event(); ev.set()
     result = StageGraph([GraphStage("a", lambda _: "never")]).run(cancel_event=ev)

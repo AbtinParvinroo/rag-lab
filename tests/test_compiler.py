@@ -271,6 +271,12 @@ pipeline:
         self.assertTrue(callable(getattr(compiler, "Pipeline", None)))
         self.assertEqual(RCAG.__version__, __import__("rcag").__version__)
 
+    def test_package_module_callable_fallback(self):
+        import rcag
+        compiler = rcag()
+        self.assertTrue(callable(getattr(compiler, "Pipeline", None)))
+        self.assertEqual(rcag.__version__, __import__("RCAG").__version__)
+
     def test_vector_contract_rejects_bad_dimensions(self):
         with self.assertRaises(ConfigurationError):
             VectorBatch(ids=("a", "b"), vectors=((1.0, 2.0), (1.0,)))
@@ -288,6 +294,21 @@ pipeline:
             second_hash = hashlib.sha256(Path(second["artifact_zip"]).read_bytes()).hexdigest()
             self.assertEqual(first_hash, second_hash)
             self.assertEqual(first["integrity"], second["integrity"])
+
+    def test_artifact_ships_license_and_install_notes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            yaml_path = Path(temp) / "pipeline.yaml"
+            yaml_path.write_text(PIPELINE_YAML, encoding="utf-8")
+            artifact = compile_pipeline(yaml_path, output_dir=Path(temp) / "artifact")
+            root = Path(artifact["artifact_dir"])
+            license_bytes = (Path(__file__).resolve().parents[1] / "License.md").read_bytes()
+            self.assertEqual((root / "License.md").read_bytes(), license_bytes)
+            self.assertIn("License.md", artifact["files"])
+            self.assertIn("License.md", artifact["integrity"])
+            self.assertIn("pip install -e .", (root / "README.md").read_text(encoding="utf-8"))
+            import zipfile
+            with zipfile.ZipFile(artifact["artifact_zip"]) as archive:
+                self.assertEqual(archive.read("License.md"), license_bytes)
 
     def test_artifact_end_to_end_from_clean_working_directory(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), _LLMHandler)

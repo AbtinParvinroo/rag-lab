@@ -75,3 +75,15 @@ from .model_manifest import ModelManifest, ModelTracker
 __all__ += ["ModelManifest", "ModelTracker"]
 from .execution.job_store import SQLiteJobStore, JobRecord, DurableJobWorker, JobCancelled
 __all__ += ["SQLiteJobStore", "JobRecord", "DurableJobWorker", "JobCancelled"]
+
+# Setuptools' editable finder maps the uppercase ``RCAG`` facade module to this
+# package directory on case-insensitive filesystems. Keep ``import RCAG; RCAG()``
+# working in that in-place install mode as well as with the wheel's RCAG.py.
+import sys as _sys
+import types as _types
+
+class _CallablePackageModule(_types.ModuleType):
+    def __call__(self, *args, **kwargs):
+        return RCAG(*args, **kwargs)
+
+_sys.modules[__name__].__class__ = _CallablePackageModule

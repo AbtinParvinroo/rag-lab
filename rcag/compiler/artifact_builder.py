@@ -15,7 +15,7 @@ from .pipeline_builder import CompiledDefinition
 from .execution_plan import ExecutionPlan, make_execution_plan
 from .yaml_parser import dump_normalized_yaml
 
-ARTIFACT_FILES = ("pipeline.py", "pipeline.yaml", "execution_plan.json", "requirements.lock", "README.md")
+ARTIFACT_FILES = ("pipeline.py", "pipeline.yaml", "execution_plan.json", "requirements.lock", "README.md", "License.md")
 
 
 def _sha256(path: Path) -> str:
@@ -24,6 +24,25 @@ def _sha256(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def _license_bytes() -> bytes:
+    """Load the proprietary license text for inclusion in generated artifacts."""
+    for candidate in (Path(__file__).resolve().parents[2] / "License.md",
+                      Path(__file__).resolve().parents[1] / "License.md"):
+        if candidate.is_file():
+            return candidate.read_bytes()
+    try:
+        from importlib.metadata import distribution
+        installed = distribution("rcag")
+        for item in installed.files or ():
+            if item.name.lower() == "license.md":
+                candidate = Path(installed.locate_file(item))
+                if candidate.is_file():
+                    return candidate.read_bytes()
+    except Exception:
+        pass
+    raise ConfigurationError("An intact RCAG distribution requires License.md for artifact generation")
 
 
 def _required_extras(compiled: CompiledDefinition) -> list[str]:
@@ -120,11 +139,16 @@ python pipeline.py index ./knowledge
 python pipeline.py query \"question to answer\"
 ```
 
-Indexing and querying are separate operations. Query execution opens the active index from the paths in the compiled configuration. The configured LLM/embedding endpoints and model files must be available on the target machine. This artifact is not a self-contained offline model bundle or a sandbox.
+Indexing and querying are separate operations. Query execution opens the active index from the paths in the compiled configuration. The configured LLM/embedding endpoints and model files must be available on the target machine. This artifact is not a self-contained offline model bundle or a sandbox. If you run from the RCAG source checkout instead of installing `requirements.lock`, install the checkout with `python -m pip install -e .` (plus any required extras).
 
 `pipeline.py` is generated, readable Python. Review it before execution. Trusted custom Python components are not bundled automatically; install their distributions separately and register compatible component implementations on the target before compiling an artifact for them.
+
+## License
+
+This artifact is governed by `License.md` (LicenseRef-Proprietary). It is not a grant of additional rights beyond that license.
 """
         (temp_dir / "README.md").write_text(readme, encoding="utf-8", newline="\n")
+        (temp_dir / "License.md").write_bytes(_license_bytes())
         file_hashes = {name: _sha256(temp_dir / name) for name in ARTIFACT_FILES}
         manifest = {
             "artifact_schema_version": 1,
