@@ -114,6 +114,10 @@ product.
 - Typed media contracts cover text, numeric (`TableBatch`/`VectorBatch`),
   image (`ImageBatch`), and binary blobs (`BlobBatch`); image and blob payloads
   cross JSON/artifact/endpoint transports as length-bounded tagged base64.
+- Optional trusted stage families can be registered on a custom catalog without
+  changing the built-in method count; see `rcag.stages.modeling` for the opt-in
+  linear-regression and mean-baseline methods documented in
+  [docs/V2_PIPELINES.md](docs/V2_PIPELINES.md#opt-in-supervised-modeling-2150).
 
 ## Reproducibility
 

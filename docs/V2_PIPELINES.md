@@ -98,3 +98,42 @@ or empty inputs. Optional-dependency stages are rejected at compile time unless
 the dependency is discoverable, and their runtime failures are explicit stage
 errors. Table-to-document output rows are citation-ready documents that feed the
 existing cleaning, chunking, embedding, retrieval and generation stages.
+
+## Opt-in supervised modeling (2.15.0)
+
+`rcag.stages.modeling` adds three dependency-free, standard-library-only
+supervised tabular methods. They are **not** part of the built-in 86-method
+catalog; a deployment opts in explicitly:
+
+```python
+from rcag.stage_catalog import standard_catalog
+from rcag.stages.modeling import register_modeling_methods
+
+catalog = register_modeling_methods(standard_catalog())
+compiled = compile_graph_definition(plan, stage_catalog=catalog)
+result = GraphRuntime(compiled, stage_catalog=catalog, transport=transfer).run({})
+```
+
+| Stage / method | Inputs | Outputs |
+|---|---|---|
+| modeling/linear-regression-fit | train:TableBatch | model:TableBatch |
+| modeling/mean-baseline-fit | train:TableBatch | model:TableBatch |
+| modeling/linear-regression-predict | model:TableBatch, test:TableBatch | predictions:TableBatch |
+
+`linear-regression-fit` solves the normal equations for ordinary least squares
+(optionally ridge-penalized with `ridge_lambda`), with deterministic
+seeded hashing of an `id_column` for the fit/validation split, mean imputation
+of missing cells, optional feature standardization, and automatic exclusion of
+all-missing or zero-variance columns. `mean-baseline-fit` predicts the training
+target mean on the same split and exists so the Oracle can compare a measured
+baseline against the fitted model. `linear-regression-predict` re-applies the
+stored imputation and scaling, optionally clips predictions to a probability
+range, and reports imputed/clipped counts in its metadata.
+
+The fitted model is itself a `TableBatch` (one row per term plus provenance
+metadata: feature list, imputation values, scales, intercept, split sizes,
+metrics, dataset and config fingerprints), so it crosses `json`, `artifact` and
+`endpoint` transports like any other validated payload. The target column is
+numeric; a 0/1 target yields a linear probability model, which is a valid
+baseline but not a calibrated classifier.
+

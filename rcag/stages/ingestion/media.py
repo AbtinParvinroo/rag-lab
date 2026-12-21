@@ -305,9 +305,12 @@ def table_files(path: str | Path, *, max_file_bytes: int = 20_000_000, delimiter
     if columns is None or not raw_rows:
         raise ComponentError("Table sources contain no data rows")
     kinds = {name: _infer_column_kind([row[index] for row in raw_rows]) for index, name in enumerate(columns)}
+    converted_columns = [
+        _convert_column([row[index] for row in raw_rows], kinds[name])
+        for index, name in enumerate(columns)
+    ]
     converted = [
-        tuple(_convert_column([row[index] for row in raw_rows], kinds[name])[row_index]
-              for index, name in enumerate(columns))
+        tuple(converted_columns[index][row_index] for index in range(len(columns)))
         for row_index in range(len(raw_rows))
     ]
     return TableBatch(
