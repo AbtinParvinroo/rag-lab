@@ -468,7 +468,7 @@ def test_generate_prompt_sends_exact_prompt_to_existing_http_transport(monkeypat
     class Response:
         def __enter__(self): return self
         def __exit__(self,*args): return False
-        def read(self): return b'{"choices":[{"message":{"content":"Verified?"}}],"usage":{"total_tokens":23}}'
+        def read(self, size=-1): return b'{"choices":[{"message":{"content":"Verified?"}}],"usage":{"total_tokens":23}}'
     calls=[]
     class Opener:
         def open(self, request, timeout):

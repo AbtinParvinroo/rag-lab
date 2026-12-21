@@ -7,6 +7,8 @@ import urllib.request
 from urllib.parse import urlsplit
 from rcag.core import ComponentError, ConfigurationError
 
+_MAX_PROVIDER_RESPONSE_BYTES = 16 * 1024 * 1024
+
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, response, code, message, headers, new_url):
         return None
@@ -80,10 +82,16 @@ class OpenAICompatibleGenerator:
         try:
             opener = urllib.request.build_opener(_NoRedirectHandler())
             with opener.open(request, timeout=self.timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw = response.read(_MAX_PROVIDER_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as exc:
             raise ComponentError(f"LLM endpoint returned HTTP {exc.code}. Response body omitted to avoid leaking provider data.") from exc
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise ComponentError(f"LLM request failed: {type(exc).__name__}") from exc
+        if len(raw) > _MAX_PROVIDER_RESPONSE_BYTES:
+            raise ComponentError("LLM endpoint response exceeded the maximum allowed size.")
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ComponentError(f"LLM request failed: {type(exc).__name__}") from exc
         self.last_usage = payload.get("usage") if isinstance(payload, dict) else None
         try:

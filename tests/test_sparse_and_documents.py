@@ -248,6 +248,45 @@ class ProviderProtocolTests(unittest.TestCase):
             server.server_close()
             thread.join(timeout=2)
 
+    def test_provider_rejects_non_utf8_and_oversized_responses(self):
+        from unittest import mock
+
+        class RawHandler(BaseHTTPRequestHandler):
+            body = b""
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(self.body)))
+                self.end_headers()
+                self.wfile.write(self.body)
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), RawHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}/v1"
+        try:
+            generator = OpenAICompatibleGenerator(url, "fixture-model", timeout=2)
+            embedder = OpenAICompatibleEmbedder(url, "fixture-model", timeout=2)
+            RawHandler.body = b"\xff\xfe"
+            with self.assertRaises(ComponentError):
+                generator.generate("q", "c")
+            with self.assertRaises(ComponentError):
+                embedder.embed("alpha")
+            RawHandler.body = json.dumps({"choices": [{"message": {"content": "ok"}}], "data": [{"index": 0, "embedding": [1.0]}]}).encode()
+            with mock.patch("rcag.stages.generation.providers._MAX_PROVIDER_RESPONSE_BYTES", 8), \
+                 mock.patch("rcag.stages.embedding.models._MAX_PROVIDER_RESPONSE_BYTES", 8):
+                with self.assertRaises(ComponentError):
+                    generator.generate("q", "c")
+                with self.assertRaises(ComponentError):
+                    embedder.embed("alpha")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
     def test_remote_embedding_index_reopens_with_same_configured_model(self):
         server = HTTPServer(("127.0.0.1", 0), self.EmbeddingHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)

@@ -5,6 +5,8 @@ from collections import Counter
 from pathlib import Path
 from rcag.core import ComponentError
 
+_MAX_PROVIDER_RESPONSE_BYTES = 16 * 1024 * 1024
+
 class TfidfEmbedder:
     """Deterministic corpus-fitted TF-IDF embeddings; no model download required."""
     def __init__(self, max_features: int = 20000):
@@ -177,10 +179,16 @@ class OpenAICompatibleEmbedder:
         try:
             opener = urllib.request.build_opener(_NoRedirectHandler())
             with opener.open(request, timeout=self.timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw = response.read(_MAX_PROVIDER_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as exc:
             raise ComponentError(f"Embedding endpoint returned HTTP {exc.code}; response body omitted.") from exc
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise ComponentError(f"Embedding request failed: {type(exc).__name__}") from exc
+        if len(raw) > _MAX_PROVIDER_RESPONSE_BYTES:
+            raise ComponentError("Embedding endpoint response exceeded the maximum allowed size.")
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ComponentError(f"Embedding request failed: {type(exc).__name__}") from exc
         try:
             data = sorted(payload["data"], key=lambda item: item["index"])
