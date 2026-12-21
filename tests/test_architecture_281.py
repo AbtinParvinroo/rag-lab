@@ -429,9 +429,16 @@ outputs:
     assert out.outputs['answer']=='Hello'
 
 
-def test_optional_model_library_diagnostic_is_precise():
-    if __import__('importlib').util.find_spec('sentence_transformers') is not None:
-        pytest.skip('Optional model adapter actually installed')
+def test_optional_model_library_diagnostic_is_precise(monkeypatch):
+    import importlib.util
+    real_find_spec = importlib.util.find_spec
+
+    def missing_model_library(name, *args, **kwargs):
+        if name == "sentence_transformers":
+            return None
+        return real_find_spec(name, *args, **kwargs)
+
+    monkeypatch.setattr(importlib.util, "find_spec", missing_model_library)
     spec=graph([{'id':'e','type':'embedding','method':'sentence-transformers','config':{'model_name':'offline-model'}}],
                [],[('e.vectors','output')])
     with pytest.raises(ConfigurationError,match='optional dependency sentence_transformers'):

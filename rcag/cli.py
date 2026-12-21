@@ -47,7 +47,13 @@ def _decode_oracle_benchmark_value(contract_kind, value):
         return RetrievalBatch(value["query"], tuple(RetrievedChunk(**item) for item in value["chunks"]))
     if contract_kind == "GenerationInput":
         if not isinstance(value, dict): raise ValueError("GenerationInput JSON must be an object")
-        return GenerationInput(**value)
+        payload = dict(value)
+        if "sources" in payload:
+            sources = payload["sources"]
+            if not isinstance(sources, list) or any(not isinstance(item, dict) for item in sources):
+                raise ValueError("GenerationInput sources JSON must be an array of objects")
+            payload["sources"] = tuple(sources)
+        return GenerationInput(**payload)
     if contract_kind == "GenerationOutput":
         if not isinstance(value, dict): raise ValueError("GenerationOutput JSON must be an object")
         return GenerationOutput(**value)

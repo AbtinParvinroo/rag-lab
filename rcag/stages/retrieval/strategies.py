@@ -189,7 +189,7 @@ class HybridRetrievalStrategy:
         self.rrf_k = rrf_k
 
     def combine(self, dense, sparse=(), *, top_k=5, candidate_k=10, rrf_k=None, reranker_enabled=False):
-        from rcag.core import ComponentError
+        from rcag.core import ComponentError, ConfigurationError
         if not isinstance(dense, (list, tuple)) or not isinstance(sparse, (list, tuple)):
             raise ComponentError("Hybrid retrieval requires dense and sparse candidate sequences.")
         if not all(isinstance(item, RetrievedChunk) for item in (*dense, *sparse)):

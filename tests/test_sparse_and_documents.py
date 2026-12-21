@@ -193,13 +193,14 @@ class OptionalVectorBackendTests(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("qdrant_client"), "qdrant-client optional dependency is not installed")
     def test_qdrant_embedded_upsert_filter_search_delete_and_reopen(self):
         from rcag.core import Chunk
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             path = str(Path(tmp) / "qdrant")
             chunks = [Chunk("c1", "d1", "alpha", 0, 5, {"source": "a.txt", "group": "x"}), Chunk("c2", "d2", "beta", 0, 4, {"source": "b.txt", "group": "y"})]
             store = QdrantVectorStore(path, 2, collection="test")
             store.replace_all(chunks, [[1.0, 0.0], [0.0, 1.0]])
             self.assertEqual(store.search([1.0, 0.0], 1)[0].chunk_id, "c1")
-            self.assertEqual(store.search([0.0, 1.0], 2, {"group": "x"})[0].chunk_id, "c1")
+            self.assertEqual(store.search([0.9, 0.1], 2, {"group": "x"})[0].chunk_id, "c1")
+            self.assertEqual(store.search([0.1, 0.9], 2, {"group": "y"})[0].chunk_id, "c2")
             store.close()
             reopened = QdrantVectorStore(path, 2, collection="test")
             try:

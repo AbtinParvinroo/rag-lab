@@ -135,10 +135,17 @@ def test_classic_openai_compatible_embedding_and_generation_use_real_http_transp
     ("faiss", "vector_store", {"path": "unused.faiss", "vector_dim": 3}),
     ("qdrant", "vector_store", {"path": "unused", "vector_dim": 3, "collection": "rcag-test"}),
 ])
-def test_classic_optional_components_are_explicitly_blocked_when_dependencies_missing(component_id, component_type, config):
+def test_classic_optional_components_are_explicitly_blocked_when_dependencies_missing(component_id, component_type, config, monkeypatch):
+    import builtins
     spec = registry.spec(component_id)
-    import importlib.util
-    if spec.optional_dependency and importlib.util.find_spec(spec.optional_dependency) is not None:
-        pytest.skip(f"Optional dependency {spec.optional_dependency} is installed; dedicated live integration is required")
+    dependency = spec.optional_dependency
+    real_import = builtins.__import__
+
+    def missing_dependency(name, *args, **kwargs):
+        if name == dependency:
+            raise ImportError(f"simulated missing optional dependency {dependency}")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", missing_dependency)
     with pytest.raises(Exception, match="optional dependency|requires the 'sentence-transformers'|requires the 'faiss-cpu'|requires the 'qdrant-client'"):
         registry.create(component_id, component_type, **config)
