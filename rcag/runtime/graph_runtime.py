@@ -154,7 +154,7 @@ class GraphRuntime:
                             execution_id=execution_id, user_id=self.user_id, pipeline_id=self.compiled.name,
                             stage_id=sid, method_id=f"{method_spec.stage_type}/{method_spec.method}", transport="http_endpoint")
                     try:
-                        remote_inputs = inputs if method_spec.stage_type == "input" and method_spec.method in {"external", "json", "query", "index-handle"} else ports
+                        remote_inputs = inputs if method_spec.stage_type == "input" else ports
                         result = remote_client.invoke(f"{method_spec.stage_type}/{method_spec.method}",
                             inputs=remote_inputs, config=stage_config, trace_id=execution_id,
                             idempotency_key=f"{execution_id}:{sid}")

@@ -165,12 +165,7 @@ def make_remote_stage_handler(catalog, *, stage_method_ids: Iterable[str], token
                 # Source/input stages have no typed ports by design; their named
                 # runtime values travel in the request inputs mapping and become
                 # StageContext.inputs. All other stages must match their declared IO exactly.
-                is_external_source = stage_method_id in {
-                    "input/external", "input/json", "input/query", "input/index-handle",
-                    "input/typed-agent-result", "input/typed-chunk-batch", "input/typed-context",
-                    "input/typed-document-batch", "input/typed-evidence", "input/typed-generation-input",
-                    "input/typed-generation-output", "input/typed-retrieval-batch", "input/typed-vector-batch",
-                }
+                is_external_source = spec.stage_type == "input"
                 if is_external_source:
                     ports = {}
                     context_inputs = decoded_inputs

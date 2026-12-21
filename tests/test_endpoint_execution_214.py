@@ -7,6 +7,7 @@ import pytest
 from rcag.compiler.dag_v2 import compile_graph_definition
 from rcag.runtime.graph_runtime import GraphRuntime
 from rcag.stage_catalog import standard_catalog
+from rcag.transport.remote_stage import RemoteStageClient
 from rcag.transport.remote_stage_server import make_remote_stage_handler
 
 TOKEN_ENV = "RCAG_TEST_ENDPOINT_TOKEN"
@@ -132,6 +133,101 @@ def test_classic_endpoint_profile_routes_generated_external_input_stage(monkeypa
         result = pipeline.run({"text": "Ada"})
         assert result.status == "succeeded", result.diagnostics
         assert result.outputs == {"prefix_value": "Hi Ada"}
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+def _all_input_method_samples():
+    from rcag.agent import AgentResult
+    from rcag.contracts.stage_io import (
+        BlobBatch, BlobRecord, ChunkBatch, DocumentBatch, GenerationInput, GenerationOutput,
+        ImageBatch, ImageRecord, QueryInput, RetrievalBatch, TableBatch, VectorBatch)
+    from rcag.core import Chunk, Document, RetrievedChunk
+    from rcag.index_handles import IndexHandle
+    chunk = RetrievedChunk("c1", "d1", "text", 0.8, "s.md")
+    return {
+        "external": ("hello", {"key": "payload"}, "value", str),
+        "json": ({"ok": True, "n": 1}, {"key": "payload"}, "value", dict),
+        "query": ("What did Ada create?", {"key": "payload", "top_k": 3}, "query", QueryInput),
+        "index-handle": (IndexHandle("a" * 48, "sqlite", "g1"), {"key": "payload"}, "handle", IndexHandle),
+        "typed-agent-result": (AgentResult("succeeded", "done", [], 0, 0.1), {"key": "payload"}, "value", AgentResult),
+        "typed-blob-batch": (BlobBatch((BlobRecord("b1", "s.bin", "s.bin", "application/octet-stream", b"\x00\x01\x02"),)), {"key": "payload"}, "value", BlobBatch),
+        "typed-chunk-batch": (ChunkBatch((Chunk("c1", "d1", "text", 0, 4),)), {"key": "payload"}, "value", ChunkBatch),
+        "typed-context": ({"text": "context", "evidence": (chunk,)}, {"key": "payload"}, "value", dict),
+        "typed-document-batch": (DocumentBatch((Document("d1", "text", "s.md"),)), {"key": "payload"}, "value", DocumentBatch),
+        "typed-evidence": ((chunk,), {"key": "payload"}, "value", tuple),
+        "typed-generation-input": (GenerationInput("question", "context", ({"chunk_id": "c1"},)), {"key": "payload"}, "value", GenerationInput),
+        "typed-generation-output": (GenerationOutput("answer", {"total_tokens": 1}), {"key": "payload"}, "value", GenerationOutput),
+        "typed-image-batch": (ImageBatch((ImageRecord("i1", "d1", "s.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 16, "image/png", 2, 3),)), {"key": "payload"}, "value", ImageBatch),
+        "typed-retrieval-batch": (RetrievalBatch("question", (chunk,)), {"key": "payload"}, "value", RetrievalBatch),
+        "typed-table-batch": (TableBatch(("name", "score"), (("ada", 1.5), ("grace", None)), "t.csv", {"rows": 2}), {"key": "payload"}, "value", TableBatch),
+        "typed-vector-batch": (VectorBatch(("c1",), ((0.1, 0.2),), ({"source": "s.md"},)), {"key": "payload"}, "value", VectorBatch),
+    }
+
+
+def test_remote_endpoint_accepts_all_input_methods_as_named_inputs(monkeypatch):
+    monkeypatch.setenv(TOKEN_ENV, "test-secret-token")
+    catalog = standard_catalog()
+    samples = _all_input_method_samples()
+    assert set(samples) == {spec.method for spec in catalog.methods() if spec.stage_type == "input"}
+    ids = [f"input/{method}" for method in samples]
+    handler = make_remote_stage_handler(catalog, stage_method_ids=ids, token_env=TOKEN_ENV)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/v1/stages/invoke"
+    try:
+        for method, (value, config, port, expected_type) in samples.items():
+            spec = catalog.get(("input", method))
+            client = RemoteStageClient(url, expected_outputs=spec.outputs, token_env=TOKEN_ENV,
+                                       allow_insecure_local=True)
+            result = client.invoke(f"input/{method}", inputs={"payload": value}, config=config,
+                                   trace_id=f"input-{method}", idempotency_key=f"input-{method}")
+            assert set(result) == {port}
+            assert isinstance(result[port], expected_type), method
+            if method in {"external", "json"}:
+                assert result[port] == value, method
+            if method == "query":
+                assert result[port].query == value and result[port].top_k == 3
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_endpoint_mode_forwards_external_inputs_for_all_input_methods(monkeypatch):
+    monkeypatch.setenv(TOKEN_ENV, "test-secret-token")
+    catalog = standard_catalog()
+    samples = _all_input_method_samples()
+    ids = [f"input/{method}" for method in samples]
+    handler = make_remote_stage_handler(catalog, stage_method_ids=ids, token_env=TOKEN_ENV)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/v1/stages/invoke"
+    endpoint = _endpoint(url)
+    try:
+        for method, (value, config, port, expected_type) in samples.items():
+            raw = {
+                "schema_version": "2",
+                "pipeline": {"id": f"endpoint_input_{method}", "config": {"transport": {"mode": "endpoint"}}},
+                "stages": [{
+                    "id": "source", "type": "input", "method": method,
+                    "config": dict(config), "endpoint": endpoint,
+                }],
+                "connections": [],
+                "outputs": [{"from": f"source.{port}", "name": "value"}],
+            }
+            compiled = compile_graph_definition(raw)
+            result = GraphRuntime(compiled).run({"payload": value})
+            assert result.status == "succeeded", (method, result.diagnostics)
+            assert isinstance(result.outputs["value"], expected_type), method
+            if method in {"external", "json"}:
+                assert result.outputs["value"] == value, method
+            if method == "query":
+                assert result.outputs["value"].query == value
+                assert result.outputs["value"].top_k == 3
     finally:
         server.shutdown()
         server.server_close()
