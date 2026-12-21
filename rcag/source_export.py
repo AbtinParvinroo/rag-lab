@@ -6,6 +6,7 @@ end-to-end hosted service. No dependencies or hidden package installs are bundle
 from __future__ import annotations
 import ast
 import hashlib
+import importlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -99,12 +100,40 @@ def _archive_path(module: str, source_path: Path, source_root: Path) -> str:
     return source_path.relative_to(source_root).as_posix()
 
 
+def _stage_definition(spec) -> dict:
+    """Serialize a StageMethod into the declarative schema.json shape."""
+    def type_name(typ):
+        if isinstance(typ, tuple) and set(typ) == {int, float}:
+            return "number"
+        return typ.__name__
+    return {
+        "inputs": {name: port.kind for name, port in spec.inputs.items()},
+        "outputs": {name: port.kind for name, port in spec.outputs.items()},
+        "config": {name: type_name(typ) for name, typ in spec.config_schema.items()},
+        "required": sorted(spec.required_config),
+        "concurrent": bool(spec.safe_concurrent),
+        "optional_dependency": spec.optional_dependency,
+        "metadata": {
+            "capabilities": sorted(spec.capabilities),
+            "complexity_class": spec.complexity_class,
+            "cost_model": spec.cost_model,
+            "data_kinds": sorted(spec.data_kinds),
+            "quality_metrics": sorted(spec.quality_metrics),
+        },
+    }
+
+
 def export_source(method_ids, output_zip: str | Path, *, source_root: str | Path | None = None,
-                  custom_root: str | Path | None = None, custom_sources: dict | None = None):
+                  custom_root: str | Path | None = None, custom_sources: dict | None = None,
+                  stage_registrars: dict[str, str] | None = None):
     """Create source-only ZIP of trusted registered built-ins and static dependencies.
 
     No arbitrary import path from user text is executed. Custom processors are
     exported by their owners, not by serializing runtime callables into code.
+    ``stage_registrars`` opts exported source into trusted in-package stage
+    families that are not part of the built-in catalog; each value is an
+    explicit ``rcag.module:function`` reference whose function registers the
+    family on a passed ``StageCatalog``.
     """
     if not isinstance(method_ids, (list, tuple, set, frozenset)) or (not method_ids and not custom_sources):
         raise ConfigurationError("Select at least one built-in or custom method")
@@ -116,6 +145,23 @@ def export_source(method_ids, output_zip: str | Path, *, source_root: str | Path
     source_root = Path(source_root) if source_root else Path(__file__).resolve().parent.parent
     if not (source_root / "rcag" / "core.py").is_file():
         raise ConfigurationError("An intact RCAG source tree is required for source export")
+    registrar_refs: dict[str, tuple[str, str]] = {}
+    if stage_registrars is not None:
+        if not isinstance(stage_registrars, dict) or not stage_registrars:
+            raise ConfigurationError("stage_registrars must be a non-empty mapping of stage type to rcag.module:function")
+        for stage_type, reference in stage_registrars.items():
+            if not isinstance(stage_type, str) or not stage_type.isidentifier():
+                raise ConfigurationError("Stage registrar keys must be valid stage type identifiers")
+            if not isinstance(reference, str) or reference.count(":") != 1:
+                raise ConfigurationError(f"Stage registrar for '{stage_type}' must be 'rcag.module:function'")
+            module, function = reference.split(":")
+            if not module.startswith("rcag.") or not function.isidentifier():
+                raise ConfigurationError(f"Stage registrar for '{stage_type}' must reference a trusted rcag module")
+            if _is_proprietary_export_path(module.replace(".", "/") + ".py"):
+                raise ConfigurationError(f"Stage registrar for '{stage_type}' references proprietary code")
+            if _module_path(module, source_root) is None:
+                raise ConfigurationError(f"Stage registrar module '{module}' is missing from the source tree")
+            registrar_refs[stage_type] = (module, function)
     selected = []
     selected_stages = []
     stage_catalog = None
@@ -124,10 +170,23 @@ def export_source(method_ids, output_zip: str | Path, *, source_root: str | Path
             if stage_catalog is None:
                 from .stage_catalog import standard_catalog
                 stage_catalog = standard_catalog()
+                for stage_type, (module, function) in sorted(registrar_refs.items()):
+                    registrar = getattr(importlib.import_module(module), function, None)
+                    if not callable(registrar):
+                        raise ConfigurationError(f"Stage registrar '{module}:{function}' is not callable")
+                    updated = registrar(stage_catalog)
+                    if updated is not None:
+                        if not hasattr(updated, "get") or not hasattr(updated, "methods"):
+                            raise ConfigurationError(f"Stage registrar '{module}:{function}' must return a StageCatalog or None")
+                        stage_catalog = updated
             stage_type, stage_method = method.split("/", 1)
             spec = stage_catalog.get((stage_type, stage_method))
-            if not spec.built_in or not callable(spec.processor):
-                raise ConfigurationError(f"Stage method '{method}' is not a trusted built-in processor")
+            if not callable(spec.processor):
+                raise ConfigurationError(f"Stage method '{method}' is not a trusted processor")
+            if not spec.built_in and stage_type not in registrar_refs:
+                raise ConfigurationError(
+                    f"Stage method '{method}' is not a trusted built-in processor; "
+                    "declare stage_registrars for its opt-in stage family")
             selected_stages.append((method, spec))
             continue
         spec = default_registry.spec(method)
@@ -220,12 +279,27 @@ def export_source(method_ids, output_zip: str | Path, *, source_root: str | Path
               '                              stage_id=stage_id or method_id, method_id=method_id,',
               '                              trace_id=trace_id, user_id=user_id)', '']
     if selected_stages:
+        registrar_items = sorted(registrar_refs.items())
+        registrar_imports = [
+            f'from {module} import {function} as _register_stage_extension_{index}'
+            for index, (_, (module, function)) in enumerate(registrar_items)
+        ]
+        registrar_calls = [
+            f'    catalog = _register_stage_extension_{index}(catalog) or catalog'
+            for index in range(len(registrar_items))
+        ]
         stage_method_ids = [method for method, _ in selected_stages]
         lines.extend([
             'import uuid as _uuid',
             'from types import SimpleNamespace as _SimpleNamespace',
             'from rcag.stage_catalog import standard_catalog as _standard_catalog',
             f'STAGE_METHOD_IDS = frozenset({stage_method_ids!r})',
+            *registrar_imports,
+            'def export_stage_catalog():',
+            '    """Standard catalog plus the opt-in stage families declared by this export."""',
+            '    catalog = _standard_catalog()',
+            *registrar_calls,
+            '    return catalog',
             'class _StageMethodRunner:',
             '    def __init__(self, spec, config, context):',
             '        self.spec, self.config, self.context = spec, dict(config), context',
@@ -245,7 +319,7 @@ def export_source(method_ids, output_zip: str | Path, *, source_root: str | Path
             '    if stage_method_id not in STAGE_METHOD_IDS:',
             '        raise ConfigurationError(f"Stage method not included in this export: {stage_method_id}")',
             '    stage_type, method_name = stage_method_id.split("/", 1)',
-            '    catalog = _standard_catalog()',
+            '    catalog = export_stage_catalog()',
             '    spec = catalog.get((stage_type, method_name))',
             '    actual_stage_id = stage_id or stage_method_id',
             '    catalog.validate_config(spec, config, actual_stage_id)',
@@ -382,7 +456,11 @@ def export_source(method_ids, output_zip: str | Path, *, source_root: str | Path
     from .stage_catalog import load_builtin_definitions
     # The project has ports for all stage categories; only selected algorithm
     # implementation source modules are copied into the exported package.
-    files["schemas/available_stage_ports.json"] = (json.dumps(load_builtin_definitions(), sort_keys=True,
+    available_ports = load_builtin_definitions()
+    for _, spec in selected_stages:
+        if not spec.built_in:
+            available_ports[f"{spec.stage_type}/{spec.method}"] = _stage_definition(spec)
+    files["schemas/available_stage_ports.json"] = (json.dumps(available_ports, sort_keys=True,
             ensure_ascii=False, indent=2) + "\n").encode()
     files["schemas/stage_contracts.json"] = (json.dumps({"schema_version": "1", "methods": contracts},
                                                     ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
@@ -405,6 +483,17 @@ def export_source(method_ids, output_zip: str | Path, *, source_root: str | Path
     # Optional integrations are declared as extras instead of silently pretending to
     # be bundled or available in the user's environment.
     from . import __version__ as _export_version
+    registrar_note = ""
+    if registrar_refs:
+        registrar_note = (
+            "\n## Opt-in stage extensions\n\n"
+            "The selected stage methods below belong to opt-in stage families. Call\n"
+            "`wiring.export_stage_catalog()` (used by `create_stage_processor`) to register them\n"
+            "on top of the standard catalog; the built-in catalog itself is unchanged.\n\n"
+            + "\n".join(f"- `{stage_type}` via `{module}:{function}`"
+                        for stage_type, (module, function) in sorted(registrar_refs.items()))
+            + "\n"
+        )
     files["README.md"] = (f"""# RCAG Stage Source Export
 
 Version: {_export_version}
@@ -429,7 +518,7 @@ embedded in this archive.
 ## Selected methods
 
 {chr(10).join('- `' + method + '`' for method in requested)}
-
+{registrar_note}
 ## Contracts and monitoring
 
 See `schemas/stage_contracts.json` and `schemas/available_stage_ports.json` for IO contracts.
@@ -484,11 +573,10 @@ rcag = ["contracts/*.json", "stages/*/schema.json"]
         raise ConfigurationError("An intact RCAG source tree requires License.md for export")
     files["License.md"] = license_path.read_bytes()
     if selected_stages:
-        files["tests/test_export_contracts.py"] = ('''from wiring import STAGE_METHOD_IDS
-from rcag.stage_catalog import standard_catalog
+        files["tests/test_export_contracts.py"] = ('''from wiring import STAGE_METHOD_IDS, export_stage_catalog
 
 def test_selected_methods_have_valid_declared_io():
-    catalog = standard_catalog()
+    catalog = export_stage_catalog()
     assert STAGE_METHOD_IDS
     for method_id in STAGE_METHOD_IDS:
         stage_type, method = method_id.split("/", 1)
@@ -503,6 +591,8 @@ def test_selected_methods_have_valid_declared_io():
         "schema_version": "1", "package_version": _export_version,
         "selected_methods": requested + sorted(custom_sources or {}),
         "stage_methods": sorted(method for method, _ in selected_stages),
+        "stage_registrars": {stage_type: f"{module}:{function}"
+                             for stage_type, (module, function) in sorted(registrar_refs.items())},
         "classic_methods": sorted(method for method, _, _, _ in selected),
         "monitoring_enabled_by_default": False,
         "files": {name: hashlib.sha256(payload).hexdigest() for name, payload in sorted(files.items())}

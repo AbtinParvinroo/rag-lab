@@ -137,3 +137,17 @@ metrics, dataset and config fingerprints), so it crosses `json`, `artifact` and
 numeric; a 0/1 target yields a linear probability model, which is a valid
 baseline but not a calibrated classifier.
 
+Because the family is opt-in, the source exporter must be told which trusted
+registrar reproduces it in the exported project; proprietary `oracle*` files
+are still stripped from the archive:
+
+```bash
+rcag export-source --methods ingestion/table-files modeling/linear-regression-fit \
+  --output build/modeling.zip \
+  --stage-registrar modeling=rcag.stages.modeling:register_modeling_methods
+```
+
+The exported `wiring.export_stage_catalog()` returns the standard catalog plus
+the declared extension families; `export_manifest.json` records the registrar
+references.
+

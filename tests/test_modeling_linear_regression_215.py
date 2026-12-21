@@ -2,10 +2,15 @@
 from __future__ import annotations
 
 import csv
+import json
 import math
 import os
+import subprocess
+import sys
 import threading
+import zipfile
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -284,3 +289,154 @@ def test_table_ingestion_converts_each_column_once(tmp_path, monkeypatch):
     assert len(batch.rows) == 500
     assert len(calls) == 2
     assert batch.rows[0] == ("p0", 0)
+
+# ---------------------------------------------------------------------------
+# Opt-in stage family source export
+# ---------------------------------------------------------------------------
+
+EXPORT_METHODS = [
+    "ingestion/table-files",
+    "literal/value",
+    "modeling/linear-regression-fit",
+    "modeling/linear-regression-predict",
+    "modeling/mean-baseline-fit",
+]
+MODELING_REGISTRAR = {"modeling": "rcag.stages.modeling:register_modeling_methods"}
+
+
+def _exported_script(train, test):
+    return f"""
+import sys
+sys.path.insert(0, {str(train.parent / 'project')!r})
+import wiring
+import rcag
+catalog = wiring.export_stage_catalog()
+assert [m.method for m in catalog.methods("modeling")] == [
+    "linear-regression-fit", "linear-regression-predict", "mean-baseline-fit"]
+from rcag.compiler.dag_v2 import compile_graph_definition
+from rcag.runtime.graph_runtime import GraphRuntime
+plan = {{
+ "schema_version": "2",
+ "pipeline": {{"id": "exported_modeling", "config": {{"max_workers": 1, "fail_fast": True,
+   "transport": {{"mode": "json", "inline_threshold_bytes": 1024, "max_payload_bytes": 2000000}}}}}},
+ "stages": [
+   {{"id": "train_path", "type": "literal", "method": "value", "config": {{"value": {str(train)!r}}}}},
+   {{"id": "train_ingest", "type": "ingestion", "method": "table-files", "config": {{"max_rows": 1000}}}},
+   {{"id": "fit", "type": "modeling", "method": "linear-regression-fit",
+     "config": {{"target_column": "y", "id_column": "id", "feature_columns": "x1,x2",
+                 "validation_fraction": 0.2, "seed": 5}}}},
+   {{"id": "test_path", "type": "literal", "method": "value", "config": {{"value": {str(test)!r}}}}},
+   {{"id": "test_ingest", "type": "ingestion", "method": "table-files", "config": {{"max_rows": 1000}}}},
+   {{"id": "predict", "type": "modeling", "method": "linear-regression-predict",
+     "config": {{"clip_lower": -1e9, "clip_upper": 1e9}}}},
+ ],
+ "connections": [
+   {{"from": "train_path.value", "to": "train_ingest.path"}},
+   {{"from": "train_ingest.tables", "to": "fit.train"}},
+   {{"from": "test_path.value", "to": "test_ingest.path"}},
+   {{"from": "test_ingest.tables", "to": "predict.test"}},
+   {{"from": "fit.model", "to": "predict.model"}},
+ ],
+ "outputs": [{{"from": "fit.model", "name": "model"}},
+             {{"from": "predict.predictions", "name": "predictions"}}],
+}}
+result = GraphRuntime(compile_graph_definition(plan, stage_catalog=catalog), stage_catalog=catalog).run({{}})
+assert result.status == "succeeded", result.diagnostics
+model = result.outputs["model"]
+assert model.metadata["metrics"]["validation"]["rmse"] < 1e-6
+assert len(result.outputs["predictions"].rows) == 25
+print("EXPORT_OK", rcag.__file__, model.metadata["row_count"])
+"""
+
+
+def test_source_export_bundles_optin_modeling_without_proprietary_oracle(tmp_path):
+    from rcag.source_export import export_source
+
+    archive = tmp_path / "modeling_export.zip"
+    result = export_source(EXPORT_METHODS, archive, stage_registrars=MODELING_REGISTRAR)
+    assert archive.is_file()
+    assert set(result["method_ids"]) == set(EXPORT_METHODS)
+    with zipfile.ZipFile(archive) as bundle:
+        names = bundle.namelist()
+        manifest = json.loads(bundle.read("export_manifest.json"))
+        wiring = bundle.read("wiring.py").decode("utf-8")
+        readme = bundle.read("README.md").decode("utf-8")
+        ports = json.loads(bundle.read("schemas/available_stage_ports.json"))
+        contracts = json.loads(bundle.read("schemas/stage_contracts.json"))
+        bundle.extractall(tmp_path / "project")
+    assert sorted(manifest["stage_methods"]) == sorted(EXPORT_METHODS)
+    assert manifest["stage_registrars"] == MODELING_REGISTRAR
+    assert "rcag/stages/modeling/linear_regression.py" in names
+    assert "export_stage_catalog" in wiring
+    assert "from rcag.stages.modeling import register_modeling_methods" in wiring
+    assert "Opt-in stage extensions" in readme
+    assert "modeling/linear-regression-fit" in ports
+    assert "modeling/linear-regression-predict" in contracts["methods"]
+    assert "License.md" in names
+    assert not any("oracle" in part.lower() for name in names for part in Path(name).parts)
+    assert "rcag/oracle.py" not in names
+
+    project = tmp_path / "project"
+    train = tmp_path / "train.csv"
+    test = tmp_path / "test.csv"
+    _write_csv(train, ["id", "x1", "x2", "y"], [
+        [index, (index % 17) / 17.0, (index % 13) / 13.0,
+         2.0 + 3.0 * ((index % 17) / 17.0) - 1.5 * ((index % 13) / 13.0)]
+        for index in range(240)
+    ])
+    _write_csv(test, ["id", "x1", "x2"], [
+        [1000 + index, (index % 17) / 17.0, (index % 13) / 13.0]
+        for index in range(25)
+    ])
+    script = tmp_path / "run_exported.py"
+    script.write_text(_exported_script(train, test), encoding="utf-8")
+    proc = subprocess.run([sys.executable, "-I", str(script), str(project)],
+                          capture_output=True, text=True, cwd=str(project))
+    assert proc.returncode == 0, proc.stderr
+    assert "EXPORT_OK" in proc.stdout
+    assert str(project).replace("\\", "/") in proc.stdout.replace("\\", "/")
+
+
+def test_export_source_rejects_optin_stage_without_registrar(tmp_path):
+    from rcag.source_export import export_source
+
+    with pytest.raises(ConfigurationError, match="Unsupported type/method"):
+        export_source(["modeling/linear-regression-fit"], tmp_path / "missing.zip")
+
+
+@pytest.mark.parametrize("reference, message", [
+    ("os:system", "trusted rcag module"),
+    ("rcag.oracle:register", "proprietary code"),
+    ("rcag.stages.missing:register", "missing from the source tree"),
+])
+def test_export_source_rejects_untrusted_stage_registrar(tmp_path, reference, message):
+    from rcag.source_export import export_source
+
+    with pytest.raises(ConfigurationError, match=message):
+        export_source(EXPORT_METHODS, tmp_path / "bad.zip",
+                      stage_registrars={"modeling": reference})
+
+
+def test_export_source_rejects_missing_registrar_function(tmp_path):
+    from rcag.source_export import export_source
+
+    with pytest.raises(ConfigurationError, match="not callable"):
+        export_source(EXPORT_METHODS, tmp_path / "bad.zip",
+                      stage_registrars={"modeling": "rcag.stages.modeling:missing_registrar"})
+
+
+def test_cli_export_source_registers_optin_modeling_family(tmp_path):
+    archive = tmp_path / "cli_modeling.zip"
+    proc = subprocess.run(
+        [sys.executable, "-m", "rcag.cli", "export-source",
+         "--methods", "modeling/mean-baseline-fit", "modeling/linear-regression-predict",
+         "--output", str(archive),
+         "--stage-registrar", "modeling=rcag.stages.modeling:register_modeling_methods"],
+        capture_output=True, text=True, cwd=str(Path(__file__).resolve().parents[1]))
+    assert proc.returncode == 0, proc.stderr
+    payload = json.loads(proc.stdout)
+    assert archive.is_file()
+    assert payload["method_ids"] == ["modeling/linear-regression-predict", "modeling/mean-baseline-fit"]
+    with zipfile.ZipFile(archive) as bundle:
+        manifest = json.loads(bundle.read("export_manifest.json"))
+    assert manifest["stage_registrars"] == MODELING_REGISTRAR

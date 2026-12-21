@@ -75,6 +75,8 @@ def main(argv=None):
     export_parser.add_argument("--output", required=True, help="destination ZIP file")
     export_parser.add_argument("--custom-root", default=None, help="trusted folder of customer-owned Python modules")
     export_parser.add_argument("--custom-manifest", default=None, help="JSON of custom method IDs, source files and contracts")
+    export_parser.add_argument("--stage-registrar", action="append", default=[], metavar="STAGE_TYPE=rcag.module:function",
+                               help="register an opt-in trusted stage family in the exported project; repeatable")
     serve_parser = subparsers.add_parser("serve", help="start loopback managed API with env-configured bearer authentication")
     serve_parser.add_argument("--root", required=True, help="server-controlled storage root")
     serve_parser.add_argument("--port", type=int, default=8088)
@@ -150,8 +152,15 @@ def main(argv=None):
             if bool(args.custom_root) != bool(args.custom_manifest):
                 raise ValueError('Custom export requires both --custom-root and --custom-manifest')
             custom = json.loads(Path(args.custom_manifest).read_text('utf-8')) if args.custom_manifest else None
+            stage_registrars = {}
+            for item in args.stage_registrar:
+                if item.count('=') != 1:
+                    raise ValueError('--stage-registrar must use STAGE_TYPE=rcag.module:function')
+                stage_type, reference = item.split('=', 1)
+                stage_registrars[stage_type.strip()] = reference.strip()
             _print(export_source(args.methods, args.output,
-                   custom_root=args.custom_root, custom_sources=custom))
+                   custom_root=args.custom_root, custom_sources=custom,
+                   stage_registrars=stage_registrars or None))
         elif args.command == "oracle":
             from .oracle import StageOracle, InputProfile, OracleWeights, BenchmarkObservation, load_constraint_rules
             profile_data = json.loads(Path(args.profile_json).read_text(encoding="utf-8"))

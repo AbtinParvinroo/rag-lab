@@ -73,6 +73,9 @@ rcag run-artifact ./build/pipeline.compiled graph --inputs-json '{"question": "h
 
 # 3. Export the selected methods as a standalone source project
 rcag export-source --methods recursive tfidf lexical --output ./build/project.zip
+# Opt-in trusted stage families are declared explicitly on export:
+rcag export-source --methods ingestion/table-files modeling/linear-regression-fit \
+  --output ./build/modeling.zip --stage-registrar modeling=rcag.stages.modeling:register_modeling_methods
 
 # 4. Serve the managed runner locally (loopback only, bearer auth)
 rcag serve --root ./data
