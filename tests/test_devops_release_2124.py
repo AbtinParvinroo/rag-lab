@@ -81,6 +81,118 @@ def test_release_artifact_validator_accepts_crlf_wheel_metadata(tmp_path):
     module.validate_wheel(wheel, version)
 
 
+def test_release_artifact_validator_works_without_tomllib_for_python_310(monkeypatch):
+    import builtins
+    import importlib.util
+    import rcag
+
+    module_path = ROOT / "tools" / "verify_release_artifacts.py"
+    spec = importlib.util.spec_from_file_location("verify_release_artifacts_no_tomllib", module_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    real_import = builtins.__import__
+
+    def blocked_import(name, *args, **kwargs):
+        if name == "tomllib":
+            raise ModuleNotFoundError("No module named 'tomllib'")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", blocked_import)
+    assert module.read_project_version(ROOT) == rcag.__version__
+    assert module._project_version_from_toml_text(
+        '[project]\nname = "demo"\nversion = "9.8.7"\n[dependencies]\nversion = "0.0.1"\n'
+    ) == "9.8.7"
+
+
+def test_workflow_graphs_references_and_permissions_are_consistent():
+    import yaml
+
+    ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+    # PyYAML implements YAML 1.1, where the unquoted key `on` parses as boolean True.
+    ci_trigger = ci.get("on", ci.get(True))
+    release_trigger = release.get("on", release.get(True))
+    assert ci_trigger["push"]["branches"] == ["main"]
+    assert "pull_request" in ci_trigger
+    assert release_trigger["workflow_dispatch"]["inputs"]["version"]["required"] is True
+
+    for name, workflow in (("ci", ci), ("release", release)):
+        jobs = workflow["jobs"]
+        assert jobs, f"{name} has no jobs"
+        for job_id, job in jobs.items():
+            assert job.get("runs-on"), f"{name}.{job_id} missing runs-on"
+            steps = job.get("steps")
+            assert isinstance(steps, list) and steps, f"{name}.{job_id} has no steps"
+            needs = job.get("needs", [])
+            if isinstance(needs, str):
+                needs = [needs]
+            for dependency in needs:
+                assert dependency in jobs, f"{name}.{job_id} needs unknown job {dependency}"
+            for step in steps:
+                uses = step.get("uses")
+                if uses:
+                    assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@v\d+", uses), uses
+                for path in re.findall(r"(?:tools|examples)/[A-Za-z0-9_./-]+", step.get("run", "")):
+                    assert (ROOT / path).exists(), f"{name}.{job_id} references missing {path}"
+
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(node: str) -> None:
+            assert node not in visiting, f"{name} workflow has a needs cycle at {node}"
+            if node in visited:
+                return
+            visiting.add(node)
+            deps = jobs[node].get("needs", [])
+            if isinstance(deps, str):
+                deps = [deps]
+            for dependency in deps:
+                visit(dependency)
+            visiting.remove(node)
+            visited.add(node)
+
+        for job_id in jobs:
+            visit(job_id)
+
+    test_matrix = ci["jobs"]["test"]["strategy"]["matrix"]
+    assert set(test_matrix["os"]) == {"ubuntu-latest", "windows-latest"}
+    assert set(test_matrix["python-version"]) == {"3.11", "3.12"}
+    includes = {(item["os"], item["python-version"]) for item in test_matrix["include"]}
+    assert ("ubuntu-latest", "3.10") in includes
+    assert ("ubuntu-latest", "3.13") in includes
+    assert "publish" in release["jobs"]
+    assert "dist/release-manifest.json" in (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "rcag-dist" in release["jobs"]["package"]["steps"][-1]["with"]["name"]
+    assert "rcag-dist" in release["jobs"]["publish"]["steps"][1]["with"]["name"]
+
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "setuptools>=77" in pyproject and "wheel" in pyproject
+
+
+def test_workflow_export_source_commands_use_declared_method_flag_and_valid_stage_methods():
+    from rcag.stage_catalog import standard_catalog
+
+    catalog = standard_catalog()
+    for name in ("ci.yml", "release.yml"):
+        text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+        commands = [line.strip() for line in text.splitlines() if "export-source" in line]
+        assert commands, f"{name} does not exercise export-source"
+        for command in commands:
+            assert "--methods" in command, command
+            tokens = command.split("--methods", 1)[1].split()
+            methods = []
+            for token in tokens:
+                if token.startswith("--"):
+                    break
+                methods.append(token.strip('"'))
+            assert methods, command
+            for method_id in methods:
+                if "/" in method_id:
+                    stage_type, method = method_id.split("/", 1)
+                    catalog.get((stage_type, method))
+
+
 def test_dockerfile_copy_sources_exist_in_the_actual_source_tree():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     copy_sources = []
@@ -100,6 +212,8 @@ def test_managed_runtime_container_has_safe_defaults():
     assert "USER 10001:10001" in dockerfile
     assert "HEALTHCHECK" in dockerfile
     assert "VOLUME [\"/data\"]" in dockerfile
+    assert '"--host", "0.0.0.0"' in dockerfile
+    assert '"--allow-remote-bind"' in dockerfile
     assert "read_only: true" in compose
     assert "no-new-privileges:true" in compose
     assert '"127.0.0.1:8088:8088"' in compose

@@ -14,9 +14,23 @@ import platform
 import re
 import sys
 import tarfile
-import tomllib
 import zipfile
 from pathlib import Path
+
+
+def _project_version_from_toml_text(text: str) -> str:
+    """Read [project].version without requiring tomllib on Python 3.10."""
+    try:
+        import tomllib
+    except ModuleNotFoundError:
+        section = re.search(r"(?ms)^\[project\]\s*$(.*?)(?=^\[|\Z)", text)
+        if not section:
+            raise ValueError("pyproject.toml has no [project] section")
+        match = re.search(r'(?m)^version\s*=\s*["\']([^"\']+)["\']', section.group(1))
+        if not match:
+            raise ValueError("pyproject.toml has no [project].version")
+        return match.group(1)
+    return tomllib.loads(text)["project"]["version"]
 
 
 def sha256(path: Path) -> str:
@@ -28,8 +42,8 @@ def sha256(path: Path) -> str:
 
 
 def read_project_version(root: Path) -> str:
-    with (root / "pyproject.toml").open("rb") as stream:
-        version = tomllib.load(stream)["project"]["version"]
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    version = _project_version_from_toml_text(text)
     if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError(f"Unsupported project version: {version!r}")
     init_text = (root / "rcag" / "__init__.py").read_text(encoding="utf-8")
@@ -71,7 +85,7 @@ def validate_sdist(path: Path, version: str) -> None:
         init_member = archive.extractfile(f"{root}/rcag/__init__.py")
         if pyproject_member is None or init_member is None:
             raise ValueError("Source distribution is missing pyproject.toml or rcag/__init__.py")
-        sdist_version = tomllib.loads(pyproject_member.read().decode("utf-8"))["project"]["version"]
+        sdist_version = _project_version_from_toml_text(pyproject_member.read().decode("utf-8"))
         init_text = init_member.read().decode("utf-8")
         if sdist_version != version:
             raise ValueError(f"sdist version {sdist_version!r} does not match {version!r}")

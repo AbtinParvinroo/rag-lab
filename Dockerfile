@@ -40,4 +40,6 @@ VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 --start-period=10s \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/healthz', timeout=2).read()"
 
-CMD ["rcag", "serve", "--root", "/data", "--port", "8088"]
+# Bind all container interfaces; the container network is the boundary and
+# Compose publishes the port on host loopback only.
+CMD ["rcag", "serve", "--root", "/data", "--port", "8088", "--host", "0.0.0.0", "--allow-remote-bind"]

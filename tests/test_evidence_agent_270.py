@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import threading
+import time
 import pytest
 from rcag import RAGPipeline, RAGConfig, Document
 from rcag.evidence import EvidenceIndex, build_evidence
@@ -83,7 +84,11 @@ def test_agent_success_denial_failure_limits_and_cancellation():
         assert limited.status == 'step_limit' and limited.steps == 2
         cancelled = threading.Event(); cancelled.set()
         assert agent.run('multiply', cancel_event=cancelled).status == 'cancelled'
-        assert BoundedAgent(planner, executor, deadline_seconds=0.00000001).run('multiply').status == 'timed_out'
+        def slow_planner(task, observations):
+            time.sleep(0.05)
+            return AgentAction('finish', answer='too late')
+        timed_out = BoundedAgent(slow_planner, executor, permissions={'math'}, deadline_seconds=0.01).run('multiply')
+        assert timed_out.status == 'timed_out'
 
 def test_agent_via_compiled_graph():
     yaml = '''schema_version: "2"

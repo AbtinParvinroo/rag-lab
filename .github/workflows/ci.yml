@@ -63,7 +63,7 @@ jobs:
           rcag compile examples/pipeline.yaml --output ./build/pipeline.compiled
           rcag inspect-artifact ./build/pipeline.compiled
       - name: Export source project
-        run: rcag export-source embedding/tfidf retrieval/hybrid --output ./build/project.zip
+        run: rcag export-source --methods embedding/tfidf retrieval/rrf-fusion --output ./build/project.zip
 
   serve-smoke:
     name: serve-smoke
