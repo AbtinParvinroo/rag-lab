@@ -68,8 +68,18 @@ def test_dag_artifact_ships_license(tmp_path):
     license_bytes = (Path(__file__).resolve().parents[1] / "License.md").read_bytes()
     assert (root / "License.md").read_bytes() == license_bytes
     assert "License.md" in result["manifest"]["hashes"]
+    deployment_files = (
+        "Dockerfile", ".dockerignore", ".gitignore", ".env.example",
+        ".env.production.example", "compose.yaml", "deploy/k8s/deployment.yaml",
+        "deploy/k8s/service.yaml", "deploy/k8s/kustomization.yaml",
+    )
     with __import__("zipfile").ZipFile(result["artifact_zip"]) as archive:
         assert archive.read("License.md") == license_bytes
+        for name in deployment_files:
+            assert name in result["manifest"]["hashes"]
+            assert (root / name).is_file()
+            assert archive.read(name) == (root / name).read_bytes()
+    assert "Deployment scaffolding" in (root / "README.md").read_text(encoding="utf-8")
 
 def test_graph_scheduler_status_diagnostics_and_cancellation():
     ev = threading.Event(); ev.set()

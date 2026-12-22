@@ -192,6 +192,43 @@ def test_model_config_validation_build_and_custom():
             ModelConfig(**{**base, **overrides}).validate()
 
 
+def test_model_config_from_env_requires_explicit_endpoint_and_parses_options():
+    with pytest.raises(ConfigurationError, match="RCAG_LLM_BASE_URL"):
+        ModelConfig.from_env({})
+    with pytest.raises(ConfigurationError, match="RCAG_LLM_MODEL"):
+        ModelConfig.from_env({"RCAG_LLM_BASE_URL": "https://example.org/v1"})
+    with pytest.raises(ConfigurationError, match="RCAG_LLM_TIMEOUT"):
+        ModelConfig.from_env({"RCAG_LLM_BASE_URL": "https://example.org/v1",
+                              "RCAG_LLM_MODEL": "m", "RCAG_LLM_TIMEOUT": "fast"})
+    with pytest.raises(ConfigurationError, match="RCAG_LLM_MAX_TOKENS"):
+        ModelConfig.from_env({"RCAG_LLM_BASE_URL": "https://example.org/v1",
+                              "RCAG_LLM_MODEL": "m", "RCAG_LLM_MAX_TOKENS": "many"})
+    with pytest.raises(ConfigurationError, match="RCAG_LLM_ALLOW_PRIVATE_ENDPOINT"):
+        ModelConfig.from_env({"RCAG_LLM_BASE_URL": "https://example.org/v1",
+                              "RCAG_LLM_MODEL": "m", "RCAG_LLM_ALLOW_PRIVATE_ENDPOINT": "sometimes"})
+    with pytest.raises(ConfigurationError, match="Private/local endpoints"):
+        ModelConfig.from_env({"RCAG_LLM_BASE_URL": "http://localhost:8000/v1",
+                              "RCAG_LLM_MODEL": "m",
+                              "RCAG_LLM_ALLOW_PRIVATE_ENDPOINT": "false"}).build()
+
+    config = ModelConfig.from_env({
+        "RCAG_LLM_BASE_URL": "https://example.org/v1/",
+        "RCAG_LLM_MODEL": "prod-model",
+        "RCAG_LLM_API_KEY_ENV": "PROVIDER_KEY",
+        "RCAG_LLM_TIMEOUT": "12.5",
+        "RCAG_LLM_TEMPERATURE": "0.25",
+        "RCAG_LLM_MAX_TOKENS": "256",
+        "RCAG_LLM_ALLOW_PRIVATE_ENDPOINT": "no",
+    })
+    assert config.provider == "openai-compatible"
+    assert config.model == "prod-model" and config.base_url == "https://example.org/v1/"
+    assert config.api_key_env == "PROVIDER_KEY"
+    assert config.timeout == 12.5 and config.temperature == 0.25 and config.max_tokens == 256
+    assert config.allow_private_endpoint is False
+    built = config.build()
+    assert isinstance(built, OpenAICompatibleGenerator) and built.model == "prod-model"
+
+
 def test_tfidf_embedder_validation_and_artifact_roundtrip(tmp_path):
     with pytest.raises(ValueError, match="max_features"):
         TfidfEmbedder(0)
@@ -268,6 +305,18 @@ def test_sentence_transformer_embedder_uses_injected_model_and_validates(tmp_pat
                         SimpleNamespace(SentenceTransformer=InvalidDimensionModel))
     with pytest.raises(ComponentError, match="invalid dimension"):
         SentenceTransformerEmbedder("offline-model")
+
+    class FailingModel:
+        def __init__(self, name, device):
+            raise RuntimeError("private path /secret/embedder")
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers",
+                        SimpleNamespace(SentenceTransformer=FailingModel))
+    with pytest.raises(ComponentError, match="Failed to load sentence-transformers model 'offline-model': RuntimeError") as failure:
+        SentenceTransformerEmbedder("offline-model")
+    assert "private path" not in str(failure.value)
+    with pytest.raises(ValueError, match="device"):
+        SentenceTransformerEmbedder("offline-model", device=" ")
 
 
 def test_openai_embedder_validates_configuration_and_inputs(monkeypatch):

@@ -21,6 +21,9 @@ def test_release_versions_are_consistent_across_package_and_root_manifests():
     assert json.loads((ROOT / "RELEASE_MANIFEST.json").read_text(encoding="utf-8"))["package_version"] == version
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert re.search(rf"^ARG RCAG_VERSION={re.escape(version)}$", dockerfile, re.MULTILINE)
+    compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    assert f'RCAG_VERSION: "{version}"' in compose
+    assert f"image: rcag:{version}" in compose
 
 
 def test_active_workflows_do_not_pin_the_obsolete_290_version():
@@ -79,6 +82,54 @@ def test_managed_runtime_container_has_safe_defaults():
     assert "no-new-privileges:true" in compose
     assert '"127.0.0.1:8088:8088"' in compose
     assert "RCAG_SERVE_TOKEN" in compose and "RCAG_SERVE_TENANT" in compose
+    assert "RCAG_ENV" in compose
+    assert "RCAG_ENV=development" in (ROOT / ".env.example").read_text(encoding="utf-8")
+    production_env = (ROOT / ".env.production.example").read_text(encoding="utf-8")
+    assert "RCAG_ENV=production" in production_env
+    assert "RCAG_LLM_BASE_URL=https://" in production_env
+    assert "RCAG_LLM_MODEL=" in production_env
+    gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    assert "!.env.production.example" in gitignore
+
+
+def test_kubernetes_manifests_are_parseable_and_hardened():
+    import yaml
+
+    k8s = ROOT / "deploy" / "k8s"
+    for relative in (
+        "configmap.yaml", "secret.example.yaml", "pvc.yaml", "deployment.yaml",
+        "service.yaml", "kustomization.yaml",
+    ):
+        with (k8s / relative).open(encoding="utf-8") as stream:
+            assert isinstance(yaml.safe_load(stream), dict)
+
+    deployment = yaml.safe_load((k8s / "deployment.yaml").read_text(encoding="utf-8"))
+    pod = deployment["spec"]["template"]["spec"]
+    container = pod["containers"][0]
+    assert pod["securityContext"]["runAsNonRoot"] is True
+    assert pod["securityContext"]["runAsUser"] == 10001
+    assert container["securityContext"]["allowPrivilegeEscalation"] is False
+    assert container["securityContext"]["readOnlyRootFilesystem"] is True
+    assert container["securityContext"]["capabilities"]["drop"] == ["ALL"]
+    assert container["image"].startswith("rcag:")
+    assert "--allow-remote-bind" in container["command"]
+    assert any(mount["mountPath"] == "/data" for mount in container["volumeMounts"])
+    assert container["readinessProbe"]["httpGet"]["path"] == "/readyz"
+    assert container["livenessProbe"]["httpGet"]["path"] == "/healthz"
+    assert container["envFrom"][0]["configMapRef"]["name"] == "rcag-config"
+    assert container["envFrom"][1]["secretRef"]["name"] == "rcag-secrets"
+
+    service = yaml.safe_load((k8s / "service.yaml").read_text(encoding="utf-8"))
+    assert service["spec"]["type"] == "ClusterIP"
+    assert service["spec"]["ports"][0]["port"] == 8088
+
+    config = yaml.safe_load((k8s / "configmap.yaml").read_text(encoding="utf-8"))
+    assert config["data"]["RCAG_ENV"] == "production"
+    assert "RCAG_LLM_BASE_URL" in config["data"] and "RCAG_LLM_MODEL" in config["data"]
+
+    kustomization = yaml.safe_load((k8s / "kustomization.yaml").read_text(encoding="utf-8"))
+    assert "secret.example.yaml" not in kustomization["resources"]
+    assert {"configmap.yaml", "pvc.yaml", "deployment.yaml", "service.yaml"}.issubset(kustomization["resources"])
 
 
 def test_observability_deployment_configs_are_parseable_and_provisioned():

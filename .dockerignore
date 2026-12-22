@@ -13,6 +13,7 @@ dist
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.sqlite3
 *.sqlite3-*
 *.jsonl

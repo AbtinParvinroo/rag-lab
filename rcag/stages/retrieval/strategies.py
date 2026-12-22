@@ -134,6 +134,8 @@ class CrossEncoderReranker:
     def __init__(self, model_name: str, device: str = "cpu", batch_size: int = 16):
         if not model_name or not model_name.strip() or batch_size < 1:
             raise ValueError("model_name and positive batch_size are required.")
+        if not isinstance(device, str) or not device.strip():
+            raise ValueError("device must be a non-empty string.")
         try:
             from sentence_transformers import CrossEncoder
         except ImportError as exc:
@@ -141,7 +143,11 @@ class CrossEncoderReranker:
             raise ComponentError("CrossEncoderReranker requires the optional 'sentence-transformers' dependency; install rcag[rerank].") from exc
         self.model_name = model_name
         self.batch_size = int(batch_size)
-        self.model = CrossEncoder(model_name, device=device)
+        try:
+            self.model = CrossEncoder(model_name, device=device)
+        except Exception as exc:
+            from rcag.core import ComponentError
+            raise ComponentError(f"Failed to load cross-encoder model '{model_name}': {type(exc).__name__}.") from exc
 
     def rerank(self, query: str, candidates, top_k: int | None = None):
         from rcag.core import ComponentError
@@ -217,6 +223,6 @@ class HybridRetrievalStrategy:
                 objects[item.chunk_id] = item
         fused_ids = sorted(scores, key=lambda key: (-scores[key], key))[:candidate_k]
         fused = [replace(objects[key], score=scores[key]) for key in fused_ids]
-        # Preserve the historical candidate-pool contract: top_k is the target
-        # final result count, while candidate_k bounds the pool passed onward.
-        return fused
+        # Without a downstream reranker, return the requested top_k results.
+        # With a reranker, keep the wider candidate pool for reranking.
+        return fused if reranker_enabled else fused[:top_k]

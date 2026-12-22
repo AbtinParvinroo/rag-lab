@@ -14,8 +14,10 @@ from .code_generator import generate_python
 from .pipeline_builder import CompiledDefinition
 from .execution_plan import ExecutionPlan, make_execution_plan
 from .yaml_parser import dump_normalized_yaml
+from ..deploy_assets import deployment_assets, deployment_readme_section
 
-ARTIFACT_FILES = ("pipeline.py", "pipeline.yaml", "execution_plan.json", "requirements.lock", "README.md", "License.md")
+_DEPLOYMENT_ASSETS = tuple(sorted(deployment_assets("compiled-v1", __version__)))
+ARTIFACT_FILES = ("pipeline.py", "pipeline.yaml", "execution_plan.json", "requirements.lock", "README.md", "License.md", *_DEPLOYMENT_ASSETS)
 
 
 def _sha256(path: Path) -> str:
@@ -147,8 +149,13 @@ Indexing and querying are separate operations. Query execution opens the active 
 
 This artifact is governed by `License.md` (LicenseRef-Proprietary). It is not a grant of additional rights beyond that license.
 """
+        readme = readme.replace("\n## License\n", deployment_readme_section("compiled-v1") + "\n## License\n", 1)
         (temp_dir / "README.md").write_text(readme, encoding="utf-8", newline="\n")
         (temp_dir / "License.md").write_bytes(_license_bytes())
+        for relative, payload in deployment_assets("compiled-v1", __version__).items():
+            destination = temp_dir / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(payload)
         file_hashes = {name: _sha256(temp_dir / name) for name in ARTIFACT_FILES}
         manifest = {
             "artifact_schema_version": 1,
@@ -225,7 +232,7 @@ def inspect_artifact(artifact_dir: str | Path, *, verify_integrity: bool = True)
     if verify_integrity:
         for name, expected in integrity.items():
             candidate = (root / name).resolve()
-            if candidate.parent != root or not candidate.is_file():
+            if not candidate.is_relative_to(root) or not candidate.is_file():
                 raise ConfigurationError(f"Artifact file '{name}' is missing or escapes the artifact directory.")
             if _sha256(candidate) != expected:
                 raise ConfigurationError(f"Artifact integrity mismatch for '{name}'.")

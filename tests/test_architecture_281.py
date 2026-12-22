@@ -159,12 +159,18 @@ def test_source_export_only_code_schema_and_real_methods(tmp_path):
     description=export_source(['recursive','tfidf','lexical'],archive)
     with ZipFile(archive) as zipfile:
         assert {'pyproject.toml','README.md','requirements.txt','export_manifest.json'}.issubset(zipfile.namelist())
-        assert all(x.endswith(('.py','.json','.md','.txt','.toml')) for x in zipfile.namelist())
+        assert all(x.endswith(('.py','.json','.md','.txt','.toml','.yaml')) or x in {
+            'Dockerfile','.dockerignore','.gitignore','.env.example','.env.production.example'
+        } for x in zipfile.namelist())
+        assert {'Dockerfile','.dockerignore','.gitignore','.env.example','.env.production.example','compose.yaml'}.issubset(zipfile.namelist())
+        assert 'deploy/k8s/deployment.yaml' in zipfile.namelist()
+        assert 'deploy/k8s/service.yaml' in zipfile.namelist()
+        assert 'deploy/k8s/kustomization.yaml' in zipfile.namelist()
         assert 'rcag/chunking.py' in zipfile.namelist()
         assert 'rcag/observability.py' in zipfile.namelist()
         assert 'schemas/stages/chunking.json' in zipfile.namelist()
         assert 'schemas/monitoring_policy.json' in zipfile.namelist()
-        assert not any('Docker' in x for x in zipfile.namelist())
+        assert 'Dockerfile' in zipfile.namelist()
         zipfile.extractall(tmp_path/'outside')
     code='''from wiring import create_method
 from rcag.core import Document

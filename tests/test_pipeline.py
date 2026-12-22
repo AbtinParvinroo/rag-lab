@@ -138,6 +138,33 @@ class PipelineTests(unittest.TestCase):
                 self.assertEqual(pipeline._active_generation, first["generation_id"])
                 self.assertTrue(pipeline.retrieve("manifest activation"))
 
+    def test_hybrid_retrieval_respects_top_k_and_generator_receives_context(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            source = base / "docs"
+            source.mkdir()
+            for index in range(8):
+                (source / f"doc{index}.txt").write_text(
+                    f"common topic token{index} quasar observatory signal {index}", encoding="utf-8")
+            seen = {}
+
+            class RecordingGenerator:
+                def generate(self, query, context):
+                    seen["query"], seen["context"] = query, context
+                    return "answer"
+
+            config = RAGConfig(database_path=str(base / "index.sqlite3"), retrieval_mode="hybrid",
+                               top_k=3, chunk_size=200, chunk_overlap=20)
+            with RAGPipeline(config, generator=RecordingGenerator()) as pipeline:
+                pipeline.index(source)
+                results = pipeline.retrieve("quasar observatory")
+                self.assertEqual(len(results), 3)
+                outcome = pipeline.invoke("quasar observatory")
+                self.assertEqual(outcome.answer, "answer")
+                self.assertEqual(seen["query"], "quasar observatory")
+                self.assertIn("quasar observatory", seen["context"])
+                self.assertEqual(outcome.diagnostics["retrieved_chunks"], 3)
+
     def test_hybrid_index_generation_recovers_sparse_and_dense_indexes(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)

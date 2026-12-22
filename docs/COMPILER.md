@@ -87,7 +87,10 @@ Trusted custom implementations can be selected by YAML and run with `build_pipel
 - `requirements.lock`: direct RCAG distribution/extras declaration (not a full transitive hash lock).
 - `README.md`: target-system execution notes.
 - `License.md`: proprietary license shipped with the generated artifact.
+- `Dockerfile`, `.dockerignore`, `.gitignore`, `.env.example`, `.env.production.example`, `compose.yaml`, and `deploy/k8s/*`: deployment scaffolding with a non-root runtime, read-only container defaults, development/production environment templates, and Kubernetes manifests. They are templates, not a verified deployment.
 - A deterministic ZIP archive of the same files is generated next to the artifact directory.
+
+Schema-v2 DAG artifacts include `License.md` and the same deployment templates in addition to `graph_plan.json`, `pipeline.py`, `README.md`, and `requirements.lock`.
 
 Artifacts depend on the installed RCAG runtime and any declared extras. They do not include model weights, provider services, or external data. Relative index paths are resolved from the artifact directory. Absolute database/embedder paths are rejected for portable artifact generation.
 

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rcag-config
+  labels:
+    app.kubernetes.io/name: rcag
+data:
+  RCAG_ENV: "production"
+  RCAG_LLM_BASE_URL: "https://llm.example.invalid/v1"
+  RCAG_LLM_MODEL: "replace-with-production-model"
+  RCAG_LLM_PROVIDER: "openai-compatible"
+  RCAG_EMBEDDING_MODEL: "tfidf"

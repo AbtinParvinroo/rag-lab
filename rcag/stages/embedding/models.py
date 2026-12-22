@@ -72,13 +72,18 @@ class SentenceTransformerEmbedder:
     def __init__(self, model_name: str, device: str = "cpu"):
         if not model_name or not model_name.strip():
             raise ValueError("model_name is required.")
+        if not isinstance(device, str) or not device.strip():
+            raise ValueError("device must be a non-empty string.")
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as exc:
             raise ComponentError("SentenceTransformerEmbedder requires the 'sentence-transformers' extra.") from exc
         self.model_name = model_name
-        self.model = SentenceTransformer(model_name, device=device)
-        self.dimension = int(self.model.get_sentence_embedding_dimension())
+        try:
+            self.model = SentenceTransformer(model_name, device=device)
+            self.dimension = int(self.model.get_sentence_embedding_dimension())
+        except Exception as exc:
+            raise ComponentError(f"Failed to load sentence-transformers model '{model_name}': {type(exc).__name__}.") from exc
         if self.dimension < 1:
             raise ComponentError("Embedding model returned an invalid dimension.")
 

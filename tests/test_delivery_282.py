@@ -103,7 +103,9 @@ class Upper:
         assert 'customer_modules/uppercase.py' in files
         assert 'wiring.py' in files
         assert {'README.md','pyproject.toml','requirements.txt','export_manifest.json'}.issubset(files)
-        assert not any(x.lower().endswith(('dockerfile','.gitignore')) for x in files)
+        assert {'Dockerfile','.dockerignore','.gitignore','.env.example','.env.production.example','compose.yaml'}.issubset(files)
+        assert 'deploy/k8s/deployment.yaml' in files
+        assert 'deploy/k8s/service.yaml' in files
         dest = tmp_path/'exported'; archive.extractall(dest)
     code = '''from wiring import create_processor
 from rcag.contracts.stage_io import StageContext, StageInput
@@ -475,6 +477,15 @@ def test_managed_settings_do_not_expose_or_allow_mutation_of_bearer_tokens(tmp_p
     assert token not in repr(settings)
     with pytest.raises(TypeError):
         settings.tokens[token] = 'c3' * 16
+
+
+def test_managed_settings_production_environment_requires_strong_tokens(tmp_path):
+    with pytest.raises(ConfigurationError, match='32\\+ character'):
+        ManagedSettings(root=tmp_path, tokens={'a' * 24: 'b' * 32}, environment='production')
+    with pytest.raises(ConfigurationError, match='environment'):
+        ManagedSettings(root=tmp_path, tokens={'a' * 32: 'b' * 32}, environment='staging')
+    settings = ManagedSettings(root=tmp_path, tokens={'a' * 32: 'b' * 32}, environment='production')
+    assert settings.environment == 'production'
 
 
 def test_managed_storage_directories_and_uploaded_documents_are_private_on_posix(tmp_path):

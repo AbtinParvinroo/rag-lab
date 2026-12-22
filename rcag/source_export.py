@@ -603,6 +603,11 @@ py-modules = ["wiring"]
     if not license_path.is_file():
         raise ConfigurationError("An intact RCAG source tree requires License.md for export")
     files["License.md"] = license_path.read_bytes()
+    from .deploy_assets import deployment_assets, deployment_readme_section
+    files["README.md"] = files["README.md"].decode("utf-8").replace(
+        "## License\n", deployment_readme_section("source") + "\n## License\n", 1
+    ).encode("utf-8")
+    files.update(deployment_assets("source", _export_version))
     test_sources = ['''from wiring import METHOD_FACTORIES, METHOD_TYPES
 
 def test_wiring_exposes_selected_method_factories():

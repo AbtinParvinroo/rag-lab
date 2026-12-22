@@ -128,6 +128,7 @@ def test_validate_config_and_index_commands_use_real_files(tmp_path, capsys, mon
 def test_serve_requires_environment_credentials_and_dispatches_to_managed_api(tmp_path, capsys, monkeypatch):
     monkeypatch.delenv("RCAG_SERVE_TOKEN", raising=False)
     monkeypatch.delenv("RCAG_SERVE_TENANT", raising=False)
+    monkeypatch.delenv("RCAG_ENV", raising=False)
     status, payload = _run(capsys, ["serve", "--root", str(tmp_path / "root")])
     assert status == 2 and payload["error_type"] == "ValueError"
     assert "RCAG_SERVE_TOKEN" in payload["error"]
@@ -150,6 +151,44 @@ def test_serve_requires_environment_credentials_and_dispatches_to_managed_api(tm
     assert captured["allow_remote_bind"] is False
     assert captured["settings"].root == tmp_path / "root"
     assert captured["settings"].llm_model == "fixture-model"
+    assert captured["settings"].environment == "development"
+
+
+def test_serve_production_mode_requires_strong_token_and_explicit_llm(tmp_path, capsys, monkeypatch):
+    captured = {}
+    import rcag.managed_api as managed_api
+
+    def fake_serve(settings, *, host, port, allow_remote_bind):
+        captured.update(settings=settings, host=host, port=port, allow_remote_bind=allow_remote_bind)
+
+    monkeypatch.setattr(managed_api, "serve", fake_serve)
+    monkeypatch.setenv("RCAG_ENV", "production")
+    monkeypatch.setenv("RCAG_SERVE_TOKEN", "t" * 32)
+    monkeypatch.setenv("RCAG_SERVE_TENANT", "a" * 32)
+    monkeypatch.delenv("RCAG_LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("RCAG_LLM_MODEL", raising=False)
+    status, payload = _run(capsys, ["serve", "--root", str(tmp_path / "root")])
+    assert status == 2 and payload["error_type"] == "ValueError"
+    assert "RCAG_LLM_BASE_URL" in payload["error"]
+
+    monkeypatch.setenv("RCAG_LLM_BASE_URL", "https://llm.example.invalid/v1")
+    monkeypatch.setenv("RCAG_LLM_MODEL", "prod-model")
+    monkeypatch.setenv("RCAG_SERVE_TOKEN", "t" * 24)
+    status, payload = _run(capsys, ["serve", "--root", str(tmp_path / "root")])
+    assert status == 2 and payload["error_type"] == "ConfigurationError"
+    assert "32+ character" in payload["error"]
+
+    monkeypatch.setenv("RCAG_SERVE_TOKEN", "t" * 32)
+    status = main(["serve", "--root", str(tmp_path / "root"), "--port", "9001", "--host", "127.0.0.1"])
+    assert status == 0
+    assert captured["settings"].environment == "production"
+    assert captured["settings"].llm_base_url == "https://llm.example.invalid/v1"
+    assert captured["settings"].llm_model == "prod-model"
+
+    monkeypatch.setenv("RCAG_ENV", "staging")
+    status, payload = _run(capsys, ["serve", "--root", str(tmp_path / "root")])
+    assert status == 2 and payload["error_type"] == "ValueError"
+    assert "RCAG_ENV" in payload["error"]
 
 
 def test_export_source_command_writes_zip_and_rejects_partial_custom_configuration(tmp_path, capsys):

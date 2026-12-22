@@ -4,11 +4,12 @@ services:
     build:
       context: .
       args:
-        RCAG_VERSION: "2.14.0"
-    image: rcag:2.14.0
+        RCAG_VERSION: "2.15.0"
+    image: rcag:2.15.0
     restart: unless-stopped
     env_file: .env
     environment:
+      RCAG_ENV: ${RCAG_ENV:-development}
       RCAG_SERVE_TOKEN: ${RCAG_SERVE_TOKEN:?Set RCAG_SERVE_TOKEN in .env}
       RCAG_SERVE_TENANT: ${RCAG_SERVE_TENANT:?Set RCAG_SERVE_TENANT in .env}
       RCAG_LLM_BASE_URL: ${RCAG_LLM_BASE_URL:-http://host.docker.internal:8000/v1}

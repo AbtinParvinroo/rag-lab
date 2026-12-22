@@ -144,14 +144,22 @@ def main(argv=None):
         elif args.command == "serve":
             import os
             from .managed_api import ManagedSettings, serve
+            mode = os.environ.get('RCAG_ENV', 'development').strip().lower()
+            if mode not in {'development', 'production'}:
+                raise ValueError('RCAG_ENV must be development or production')
             token = os.environ.get('RCAG_SERVE_TOKEN')
             tenant = os.environ.get('RCAG_SERVE_TENANT')
+            minimum_token_length = 32 if mode == 'production' else 24
             if not token or not tenant:
-                raise ValueError('Set RCAG_SERVE_TOKEN (24+ chars) and RCAG_SERVE_TENANT (UUID hex)')
+                raise ValueError(f'Set RCAG_SERVE_TOKEN ({minimum_token_length}+ chars) and RCAG_SERVE_TENANT (UUID hex)')
+            if mode == 'production' and (not os.environ.get('RCAG_LLM_BASE_URL', '').strip()
+                                         or not os.environ.get('RCAG_LLM_MODEL', '').strip()):
+                raise ValueError('Production mode requires explicit RCAG_LLM_BASE_URL and RCAG_LLM_MODEL')
             serve(ManagedSettings(root=Path(args.root), tokens={token: tenant},
                  llm_base_url=os.environ.get('RCAG_LLM_BASE_URL', 'http://127.0.0.1:8000/v1'),
                  llm_model=os.environ.get('RCAG_LLM_MODEL', 'local-model'),
-                 llm_api_key_env=os.environ.get('RCAG_LLM_API_KEY_ENV')),
+                 llm_api_key_env=os.environ.get('RCAG_LLM_API_KEY_ENV'),
+                 environment=mode),
                  host=args.host, port=args.port, allow_remote_bind=args.allow_remote_bind)
         elif args.command == "export-source":
             from .source_export import export_source

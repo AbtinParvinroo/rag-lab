@@ -306,9 +306,19 @@ pipeline:
             self.assertIn("License.md", artifact["files"])
             self.assertIn("License.md", artifact["integrity"])
             self.assertIn("pip install -e .", (root / "README.md").read_text(encoding="utf-8"))
+            self.assertIn("Deployment scaffolding", (root / "README.md").read_text(encoding="utf-8"))
+            deployment_files = (
+                "Dockerfile", ".dockerignore", ".gitignore", ".env.example",
+                ".env.production.example", "compose.yaml", "deploy/k8s/deployment.yaml",
+                "deploy/k8s/service.yaml", "deploy/k8s/kustomization.yaml",
+            )
             import zipfile
             with zipfile.ZipFile(artifact["artifact_zip"]) as archive:
                 self.assertEqual(archive.read("License.md"), license_bytes)
+                for name in deployment_files:
+                    self.assertIn(name, artifact["integrity"])
+                    self.assertTrue((root / name).is_file())
+                    self.assertEqual(archive.read(name), (root / name).read_bytes())
 
     def test_artifact_end_to_end_from_clean_working_directory(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), _LLMHandler)

@@ -150,6 +150,44 @@ class ModelConfig:
     def custom(cls, model: str, base_url: str, api_key_env: str | None = None, **kwargs):
         return cls(provider="openai-compatible", model=model, base_url=base_url, api_key_env=api_key_env, **kwargs).validate()
 
+    @classmethod
+    def from_env(cls, environ=None):
+        """Build a validated endpoint configuration from RCAG_LLM_* environment variables.
+
+        RCAG_LLM_BASE_URL and RCAG_LLM_MODEL are required so production deployments
+        never silently fall back to loopback development defaults.
+        """
+        source = os.environ if environ is None else environ
+        base_url = (source.get("RCAG_LLM_BASE_URL") or "").strip()
+        model = (source.get("RCAG_LLM_MODEL") or "").strip()
+        if not base_url:
+            raise ConfigurationError("RCAG_LLM_BASE_URL is required for environment-based model configuration.")
+        if not model:
+            raise ConfigurationError("RCAG_LLM_MODEL is required for environment-based model configuration.")
+        provider = (source.get("RCAG_LLM_PROVIDER") or "openai-compatible").strip()
+        api_key_env = (source.get("RCAG_LLM_API_KEY_ENV") or "").strip() or None
+        def number(name, default, cast):
+            raw = source.get(name)
+            if raw is None or not str(raw).strip():
+                return default
+            try:
+                return cast(str(raw).strip())
+            except ValueError as exc:
+                raise ConfigurationError(f"{name} must be a valid {cast.__name__}.") from exc
+        timeout = number("RCAG_LLM_TIMEOUT", 60.0, float)
+        temperature = number("RCAG_LLM_TEMPERATURE", 0.0, float)
+        max_tokens = number("RCAG_LLM_MAX_TOKENS", 512, int)
+        raw_private = str(source.get("RCAG_LLM_ALLOW_PRIVATE_ENDPOINT", "true")).strip().lower()
+        if raw_private in {"1", "true", "yes", "on"}:
+            allow_private = True
+        elif raw_private in {"0", "false", "no", "off"}:
+            allow_private = False
+        else:
+            raise ConfigurationError("RCAG_LLM_ALLOW_PRIVATE_ENDPOINT must be a boolean value.")
+        return cls(provider=provider, model=model, base_url=base_url, api_key_env=api_key_env,
+                   timeout=timeout, temperature=temperature, max_tokens=max_tokens,
+                   allow_private_endpoint=allow_private).validate()
+
 class ModelProvider:
     """Contract for provider adapters; custom providers implement generate()."""
     capabilities = frozenset({"generation"})

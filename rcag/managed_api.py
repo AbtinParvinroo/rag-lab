@@ -53,11 +53,17 @@ class ManagedSettings:
     max_document_chars: int = 100_000
     max_knowledge_bases_per_tenant: int = 50
     requests_per_minute: int = 120
+    environment: str = "development"
 
     def __post_init__(self):
-        if not self.tokens or any(not isinstance(k, str) or len(k) < 24 or not isinstance(v, str)
+        if self.environment not in {"development", "production"}:
+            raise ConfigurationError("environment must be 'development' or 'production'")
+        minimum_token_length = 32 if self.environment == "production" else 24
+        if not self.tokens or any(not isinstance(k, str) or len(k) < minimum_token_length or not isinstance(v, str)
                                   or not _ID.fullmatch(v) for k, v in self.tokens.items()):
-            raise ConfigurationError("Configure 24+ character bearer keys and UUID-hex tenant IDs")
+            raise ConfigurationError(
+                f"Configure {minimum_token_length}+ character bearer keys and UUID-hex tenant IDs"
+                + (" in production mode" if self.environment == "production" else ""))
         limits = (self.max_documents_per_kb, self.max_document_chars,
                   self.max_knowledge_bases_per_tenant, self.requests_per_minute)
         if any(type(v) is not int or v <= 0 for v in limits):

@@ -20,8 +20,8 @@ environment.
    loudly instead of silently corrupting a pipeline.
 2. **A deployable source project.** The selected pipeline is exported as a
    folder/file-structured source tree, together with `pyproject.toml`,
-   `README.md`, tests, a per-file SHA-256 manifest, and optional Docker/Git
-   scaffolding.
+   `README.md`, tests, a per-file SHA-256 manifest, and Docker/Compose/Kubernetes
+   deployment scaffolding.
 3. **Method selection for the given data.** The Oracle prunes candidates by
    hard constraints (contract compatibility, installed dependencies, local-only
    or sensitive-data policy) and ranks the rest only on measured observations.
@@ -144,16 +144,57 @@ Model-aware monitoring records, per run and per export:
 - quality and evolution scores over time, so model changes are visible as a
   trend rather than discovered after a regression.
 
+## Deployment
+
+The repository includes deployment scaffolding:
+
+- `Dockerfile` and `.dockerignore`: non-root runtime image (`USER 10001:10001`)
+  serving the managed API on port 8088 with a `/data` volume and `/healthz`
+  healthcheck.
+- `compose.yaml`: local API on `127.0.0.1:8088` with an optional `observability`
+  profile; it reads `.env` and requires `RCAG_SERVE_TOKEN` and
+  `RCAG_SERVE_TENANT`.
+- `deploy/k8s/`: Deployment, Service, ConfigMap, Secret example, PVC, and
+  kustomization for the managed API.
+- `.env.example` (development) and `.env.production.example` (production). Copy
+  the appropriate template to `.env`, set unique credentials, and never commit
+  it.
+
+Environment modes are controlled by `RCAG_ENV`:
+
+- `development` (default): accepts 24+ character bearer tokens and loopback LLM
+  defaults.
+- `production`: requires 32+ character bearer tokens and explicit
+  `RCAG_LLM_BASE_URL` and `RCAG_LLM_MODEL` values; startup fails instead of
+  falling back to localhost defaults.
+
+Validate the Compose file with `docker compose --env-file .env config`, or build
+with `docker compose up --build`. For Kubernetes, edit `deploy/k8s/configmap.yaml`,
+create the Secret from `deploy/k8s/secret.example.yaml` with real values, then
+apply `kubectl apply -k deploy/k8s`. The Deployment runs as non-root with a
+read-only root filesystem, dropped capabilities, resource limits, `/healthz` and
+`/readyz` probes, and a persistent `/data` volume; it binds inside the pod only
+behind a ClusterIP Service, so expose it through a reviewed TLS/authentication
+gateway.
+
+Source exports and compiled artifacts ship the same deployment templates
+(`Dockerfile`, `.dockerignore`, `.gitignore`, `.env.example`,
+`.env.production.example`, `compose.yaml`, and `deploy/k8s/`). Compiled artifact
+images require the declared `rcag` distribution from a configured package index
+or local wheelhouse. These files are scaffolding: container builds, cluster
+scheduling, TLS termination, and secret-manager integration must be validated in
+the target environment.
+
 ## Security
 
 - The built-in server binds to loopback only; exposing it requires an explicit
   opt-in and a reviewed TLS/authentication gateway.
-- Bearer tokens are compared in constant time and must be at least 24
-  characters.
+- Bearer tokens are compared in constant time and must be at least 24 characters
+  in development and 32 characters in production.
 - `/healthz`, `/readyz`, and `/metrics` are unauthenticated operational probes;
   every `/v1/` data operation requires bearer authentication.
-- `.env` is git-ignored; `.env.example` documents required variables without
-  values.
+- `.env` is git-ignored; `.env.example` and `.env.production.example` document
+  required variables without secrets.
 - Do not commit credentials. Generate them per deployment:
 
 ```bash

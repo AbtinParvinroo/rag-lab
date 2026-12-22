@@ -96,6 +96,22 @@ def test_cross_encoder_reranker_validates_configuration_and_missing_dependency(m
     with pytest.raises(ComponentError, match="optional 'sentence-transformers' dependency"):
         CrossEncoderReranker("model")
 
+    import sys
+    from types import SimpleNamespace
+
+    class FailingCrossEncoder:
+        def __init__(self, name, device):
+            raise RuntimeError("private path /secret/model")
+
+    monkeypatch.setattr(builtins, "__import__", real_import)
+    monkeypatch.setitem(sys.modules, "sentence_transformers",
+                        SimpleNamespace(CrossEncoder=FailingCrossEncoder))
+    with pytest.raises(ComponentError, match="Failed to load cross-encoder model 'model': RuntimeError") as failure:
+        CrossEncoderReranker("model")
+    assert "private path" not in str(failure.value)
+    with pytest.raises(ValueError, match="device"):
+        CrossEncoderReranker("model", device=" ")
+
 
 def test_cross_encoder_reranker_scores_sorts_and_reports_invalid_outputs():
     reranker = object.__new__(CrossEncoderReranker)
@@ -166,7 +182,10 @@ def test_hybrid_strategy_validates_inputs_and_fuses_ranks():
         strategy.combine([a], [b], candidate_k=0)
 
     fused = strategy.combine([a, b], [b], top_k=1, candidate_k=2)
-    assert [item.chunk_id for item in fused] == ["b", "a"]
+    assert [item.chunk_id for item in fused] == ["b"]
     assert fused[0].score == pytest.approx(1 / 12 + 1 / 11)
-    assert fused[1].score == pytest.approx(1 / 11)
+    pool = strategy.combine([a, b], [b], top_k=1, candidate_k=2, reranker_enabled=True)
+    assert [item.chunk_id for item in pool] == ["b", "a"]
+    assert pool[0].score == pytest.approx(1 / 12 + 1 / 11)
+    assert pool[1].score == pytest.approx(1 / 11)
     assert [item.chunk_id for item in strategy.combine([a, b], [b], candidate_k=1)] == ["b"]
