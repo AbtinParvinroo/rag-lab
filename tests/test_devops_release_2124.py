@@ -39,6 +39,28 @@ def test_active_workflows_do_not_pin_the_obsolete_290_version():
     assert 'windows-latest' in ci and 'windows-latest' in release
 
 
+def test_workflows_run_live_serve_smoke_and_publish_releases():
+    import yaml
+
+    ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+    assert ci["permissions"] == {"contents": "read"}
+    assert release["permissions"] == {"contents": "read"}
+    assert "serve-smoke" in ci["jobs"]
+    assert ci["jobs"]["serve-smoke"]["needs"] == ["test"]
+    ci_steps = ci["jobs"]["serve-smoke"]["steps"]
+    assert any("tools/smoke_serve.py" in step.get("run", "") for step in ci_steps)
+    assert "publish" in release["jobs"]
+    assert release["jobs"]["publish"]["needs"] == ["package"]
+    assert release["jobs"]["publish"]["permissions"] == {"contents": "write"}
+    publish_steps = release["jobs"]["publish"]["steps"]
+    publish_runs = "\n".join(step.get("run", "") for step in publish_steps)
+    assert "gh release create" in publish_runs and "gh release upload" in publish_runs
+    smoke = (ROOT / "tools" / "smoke_serve.py").read_text(encoding="utf-8")
+    assert "secrets.token_urlsafe(48)" in smoke
+    assert "secrets.token_hex(16)" in smoke
+
+
 def test_release_artifact_validator_accepts_crlf_wheel_metadata(tmp_path):
     import importlib.util
     import zipfile
