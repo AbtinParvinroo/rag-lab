@@ -146,4 +146,9 @@ def test_constructor_cleanup_failure_is_annotated(tmp_path, monkeypatch):
     monkeypatch.setattr(sqlite3, "connect", lambda *args, **kwargs: BrokenConnection())
     with pytest.raises(RuntimeError, match="schema failure") as failure:
         SQLiteVectorStore(path, 2)
-    assert any("cleanup also failed" in note for note in getattr(failure.value, "__notes__", ()))
+    if hasattr(failure.value, "add_note"):
+        assert any("cleanup also failed" in note for note in failure.value.__notes__)
+    else:
+        # Python 3.10 has no BaseException.add_note; the original error must
+        # still propagate unchanged instead of being masked by cleanup failure.
+        assert str(failure.value) == "schema failure"
